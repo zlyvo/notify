@@ -83,6 +83,9 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
     var portText by remember(settings.port) { mutableStateOf(settings.port.toString()) }
     val portValue = portText.toIntOrNull()
     val portValid = portValue != null && portValue in 1024..65535
+    var intervalText by remember(settings.inboxIntervalSec) {
+        mutableStateOf(settings.inboxIntervalSec.toString())
+    }
 
     Column(
         modifier = Modifier
@@ -181,6 +184,66 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             ) {
                 Text("Disable battery optimization")
             }
+        }
+
+        Panel("Inbox (polling)") {
+            Text(
+                text = "Alternatif tanpa tunnel: web POST ke server publik (mis. https://codespace.cv/api/webhook), event disimpan di D1, lalu aplikasi ini polling dan menampilkan notifikasi.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            SwitchRow(
+                title = "Aktifkan polling inbox",
+                subtitle = "Butuh server (tombol Running di Home) tetap aktif",
+                checked = settings.inboxEnabled,
+                onCheckedChange = { value -> repo.update { it.copy(inboxEnabled = value) } }
+            )
+            OutlinedTextField(
+                value = settings.inboxUrl,
+                onValueChange = { value -> repo.update { it.copy(inboxUrl = value.trim()) } },
+                label = { Text("Inbox URL / base URL") },
+                supportingText = {
+                    Text("Contoh: https://codespace.cv (otomatis pakai /api/inbox dan /api/inbox/ack)")
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = settings.inboxToken,
+                onValueChange = { value -> repo.update { it.copy(inboxToken = value.trim()) } },
+                label = { Text("Inbox token") },
+                supportingText = { Text("Sama dengan WEBHOOK_INBOX_TOKEN di wrangler.toml") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = settings.inboxRoute,
+                onValueChange = { raw ->
+                    if (raw.matches(Regex("^[A-Za-z0-9_./-]*$"))) {
+                        repo.update { it.copy(inboxRoute = raw) }
+                    }
+                },
+                label = { Text("Route") },
+                supportingText = { Text("Default: default. Bisa juga multi-segmen, mis. order/paid") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = intervalText,
+                onValueChange = { value ->
+                    val digits = value.filter { it.isDigit() }.take(3)
+                    intervalText = digits
+                    digits.toIntOrNull()?.let { seconds ->
+                        if (seconds in 2..300) repo.update { it.copy(inboxIntervalSec = seconds) }
+                    }
+                },
+                label = { Text("Interval polling (detik)") },
+                supportingText = { Text("2 - 300 detik") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         Panel("Notification") {

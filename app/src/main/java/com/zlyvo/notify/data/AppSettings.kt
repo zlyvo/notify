@@ -12,6 +12,11 @@ data class AppSettings(
     val path: String = "/webhook",
     val publicUrl: String = "",
     val token: String = "",
+    val inboxEnabled: Boolean = false,
+    val inboxUrl: String = "",
+    val inboxToken: String = "",
+    val inboxRoute: String = "default",
+    val inboxIntervalSec: Int = 5,
     val autoStart: Boolean = false,
     val preset: String = "default",
     val titleTemplate: String = "{{title}}",
@@ -34,6 +39,11 @@ data class AppSettings(
         put("path", path)
         put("publicUrl", publicUrl)
         put("token", token)
+        put("inboxEnabled", inboxEnabled)
+        put("inboxUrl", inboxUrl)
+        put("inboxToken", inboxToken)
+        put("inboxRoute", inboxRoute)
+        put("inboxIntervalSec", inboxIntervalSec)
         put("autoStart", autoStart)
         put("preset", preset)
         put("titleTemplate", titleTemplate)
@@ -60,6 +70,11 @@ data class AppSettings(
                     path = o.optString("path", d.path),
                     publicUrl = o.optString("publicUrl", d.publicUrl),
                     token = o.optString("token", d.token),
+                    inboxEnabled = o.optBoolean("inboxEnabled", d.inboxEnabled),
+                    inboxUrl = o.optString("inboxUrl", d.inboxUrl),
+                    inboxToken = o.optString("inboxToken", d.inboxToken),
+                    inboxRoute = o.optString("inboxRoute", d.inboxRoute),
+                    inboxIntervalSec = o.optInt("inboxIntervalSec", d.inboxIntervalSec),
                     autoStart = o.optBoolean("autoStart", d.autoStart),
                     preset = o.optString("preset", d.preset),
                     titleTemplate = o.optString("titleTemplate", d.titleTemplate),

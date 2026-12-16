@@ -20,6 +20,7 @@ Aplikasi Android native (Kotlin + Jetpack Compose) untuk menerima **webhook** da
 - **Riwayat** — 200 notifikasi terakhir tersimpan, bisa lihat payload, copy, hapus.
 - **Tema aplikasi** — light/dark/system dan pilihan warna aksen.
 - **Berjalan di background** — foreground service + wake lock + Wi-Fi lock, opsional auto-start saat boot dan panduan menonaktifkan battery optimization.
+- **Inbox / polling (opsional)** — polling event dari server webhook publik (mis. secure-signed `https://codespace.cv/api/inbox`) sehingga tidak perlu tunnel. Event diambil berkala, ditampilkan sebagai notifikasi, lalu di-ack otomatis.
 - **Test notification** langsung dari aplikasi.
 
 ## Cara kerja (penting)
@@ -50,6 +51,18 @@ fetch("http://192.168.1.10:8080/webhook", {
 ```
 
 Field `title`/`message` (juga `subject`, `name`, `body`, `text`, dll.) dipakai otomatis. Field lain bisa diakses lewat template, mis. title template `Order {{order.id}}`.
+
+## Mode inbox / polling (tanpa tunnel)
+
+Jika memakai router webhook publik seperti `secure-signed` (`POST https://codespace.cv/api/webhook`), event disimpan di D1 dan aplikasi mengambilnya sendiri:
+
+1. Di **Settings → Inbox (polling)**, aktifkan **Aktifkan polling inbox**.
+2. Isi **Inbox URL / base URL** dengan `https://codespace.cv` (otomatis memakai `/api/inbox` dan `/api/inbox/ack`).
+3. Isi **Inbox token** dengan nilai `WEBHOOK_INBOX_TOKEN` di `wrangler.toml` server.
+4. Atur **Route** (default `default`) dan interval polling (default 5 detik).
+5. Pastikan tombol server di Home berstatus **Running**.
+
+Alur: web → `POST https://codespace.cv/api/webhook` → tersimpan di D1 → app polling `GET /api/inbox` → notifikasi tampil → `POST /api/inbox/ack`. URL webhook publik yang dipakai pengirim ditampilkan di Home.
 
 ## Build APK di GitHub Actions (tanpa Android Studio)
 

@@ -46,6 +46,7 @@ import com.zlyvo.notify.data.AppSettings
 import com.zlyvo.notify.data.HistoryItem
 import com.zlyvo.notify.data.HistoryStore
 import com.zlyvo.notify.notify.NotificationHelper
+import com.zlyvo.notify.server.InboxClient
 import com.zlyvo.notify.server.ServerState
 import com.zlyvo.notify.server.WebhookService
 import com.zlyvo.notify.util.Network
@@ -60,12 +61,17 @@ fun HomeScreen(settings: AppSettings) {
     val lastAt by ServerState.lastAt.collectAsStateWithLifecycle()
     val lastTitle by ServerState.lastTitle.collectAsStateWithLifecycle()
     val lastMessage by ServerState.lastMessage.collectAsStateWithLifecycle()
+    val inboxPolling by ServerState.inboxPolling.collectAsStateWithLifecycle()
+    val inboxError by ServerState.inboxError.collectAsStateWithLifecycle()
 
     val addresses = remember(running, settings.port) { Network.ipv4Addresses() }
     val port = if (running) activePort else settings.port
     val localEndpoints = addresses.map { Network.endpointUrl(it, port, settings.endpoint) }
     val customUrl = settings.publicUrl.trim().ifBlank { null }
-    val primaryUrl = customUrl ?: localEndpoints.firstOrNull()
+    val inboxConfigured = settings.inboxEnabled &&
+        settings.inboxUrl.isNotBlank() && settings.inboxToken.isNotBlank()
+    val inboxWebhookUrl = if (inboxConfigured) InboxClient.webhookUrl(settings.inboxUrl) else null
+    val primaryUrl = inboxWebhookUrl ?: customUrl ?: localEndpoints.firstOrNull()
 
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -175,16 +181,42 @@ fun HomeScreen(settings: AppSettings) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            if (inboxConfigured) {
+                Text(
+                    text = if (inboxPolling) {
+                        "Inbox polling aktif · route ${settings.inboxRoute.ifBlank { "default" }} · tiap ${settings.inboxIntervalSec.coerceIn(2, 300)}s"
+                    } else {
+                        "Inbox polling menunggu service berjalan"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                inboxError?.let { message ->
+                    Text(
+                        text = "Inbox error: $message",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
 
         Panel("Endpoint") {
-            if (customUrl == null && localEndpoints.isEmpty()) {
+            if (inboxWebhookUrl == null && customUrl == null && localEndpoints.isEmpty()) {
                 Text(
                     text = "Tidak ada alamat LAN. Hubungkan perangkat ke Wi-Fi yang sama dengan pengirim webhook, atau isi Custom URL publik di Settings.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
+                if (inboxWebhookUrl != null) {
+                    Text(
+                        text = "Webhook publik (inbox)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    EndpointRow(inboxWebhookUrl)
+                }
                 if (customUrl != null) {
                     Text(
                         text = "Custom / public URL",
@@ -203,7 +235,7 @@ fun HomeScreen(settings: AppSettings) {
                     }
                     localEndpoints.forEach { url -> EndpointRow(url) }
                 }
-                if (settings.token.isNotBlank()) {
+                if (settings.token.isNotBlank() && inboxWebhookUrl == null) {
                     Text(
                         text = "Token aktif. Kirim lewat header X-Webhook-Token, Authorization: Bearer, atau ?token=...",
                         style = MaterialTheme.typography.bodySmall,
@@ -230,7 +262,7 @@ fun HomeScreen(settings: AppSettings) {
             val curl = buildString {
                 append("curl -X POST \"").append(sampleUrl).append("\" \\\n")
                 append("  -H \"Content-Type: application/json\" \\\n")
-                if (settings.token.isNotBlank()) {
+                if (settings.token.isNotBlank() && inboxWebhookUrl == null) {
                     append("  -H \"X-Webhook-Token: ").append(settings.token).append("\" \\\n")
                 }
                 append("  -d '{\"title\":\"Hello\",\"message\":\"From the web\"}'")
