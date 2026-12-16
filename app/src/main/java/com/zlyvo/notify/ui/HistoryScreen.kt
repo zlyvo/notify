@@ -49,6 +49,7 @@ fun HistoryScreen() {
     val store = remember { HistoryStore.get(context) }
     val items by store.items.collectAsStateWithLifecycle()
     var expandedId by remember { mutableStateOf<Long?>(null) }
+    val t = LocalStrings.current
 
     if (items.isEmpty()) {
         Box(
@@ -67,9 +68,13 @@ fun HistoryScreen() {
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(48.dp)
                 )
-                Text("Belum ada webhook masuk", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "Aktifkan server lalu kirim request ke endpoint di halaman Home.",
+                    text = t.noWebhooksTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = t.noWebhooksSubtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -85,13 +90,13 @@ fun HistoryScreen() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${items.size} notifikasi",
+                    text = t.notificationCount(items.size),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = { store.clear() }) {
-                    Text("Clear all")
+                    Text(t.clearAll)
                 }
             }
             LazyColumn(
@@ -124,6 +129,7 @@ private fun HistoryCard(
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
+    val t = LocalStrings.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -161,19 +167,19 @@ private fun HistoryCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = buildString {
-                        append("from ").append(item.source)
-                        if (!item.delivered) append(" · not notified")
+                        append(t.fromLabel(item.source))
+                        if (!item.delivered) append(t.notNotifiedSuffix)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
                 if (expanded) {
-                    TextButton(onClick = { copyText(context, "Webhook payload", item.payload) }) {
-                        Text("Copy")
+                    TextButton(onClick = { copyText(context, t.webhookPayloadLabel, item.payload) }) {
+                        Text(t.copy)
                     }
                     TextButton(onClick = onDelete) {
-                        Text("Delete")
+                        Text(t.delete)
                     }
                 }
             }

@@ -56,6 +56,7 @@ import com.zlyvo.notify.util.Network
 @Composable
 fun HomeScreen(settings: AppSettings) {
     val context = LocalContext.current
+    val t = LocalStrings.current
     val running by ServerState.running.collectAsStateWithLifecycle()
     val activePort by ServerState.port.collectAsStateWithLifecycle()
     val error by ServerState.error.collectAsStateWithLifecycle()
@@ -83,7 +84,7 @@ fun HomeScreen(settings: AppSettings) {
         if (granted) {
             pendingAction?.invoke()
         } else {
-            Toast.makeText(context, "Notification permission is required", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, t.notificationPermissionRequired, Toast.LENGTH_SHORT).show()
         }
         pendingAction = null
     }
@@ -104,8 +105,8 @@ fun HomeScreen(settings: AppSettings) {
     val sendTest: () -> Unit = {
         withNotificationPermission {
             val payload =
-                """{"title":"Test notification","message":"If you can read this, Notify is working.","source":"manual test"}"""
-            val outcome = NotificationHelper.show(context, settings, payload, "manual test")
+                """{"title":"${t.testNotificationTitle}","message":"${t.testNotificationMessage}","source":"${t.testNotificationSource}"}"""
+            val outcome = NotificationHelper.show(context, settings, payload, t.testNotificationSource)
             val now = System.currentTimeMillis()
             HistoryStore.get(context).add(
                 HistoryItem(
@@ -114,13 +115,13 @@ fun HomeScreen(settings: AppSettings) {
                     title = outcome.title,
                     message = outcome.message,
                     payload = payload,
-                    source = "manual test",
+                    source = t.testNotificationSource,
                     delivered = outcome.delivered
                 )
             )
             Toast.makeText(
                 context,
-                if (outcome.delivered) "Test notification sent" else "Enable notifications to see it",
+                if (outcome.delivered) t.testNotificationSent else t.enableNotificationsToSee,
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -133,7 +134,7 @@ fun HomeScreen(settings: AppSettings) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Panel("Server") {
+        Panel(t.server) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -149,7 +150,7 @@ fun HomeScreen(settings: AppSettings) {
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (running) "Running" else "Stopped",
+                        text = if (running) t.running else t.stopped,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -187,7 +188,7 @@ fun HomeScreen(settings: AppSettings) {
             }
             if (!running) {
                 Text(
-                    text = "Aktifkan server agar perangkat ini bisa menerima webhook dari jaringan.",
+                    text = t.enableServerHint,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -195,17 +196,20 @@ fun HomeScreen(settings: AppSettings) {
             if (inboxConfigured) {
                 Text(
                     text = if (inboxPolling) {
-                        "Inbox polling aktif · route ${settings.inboxRoute.ifBlank { "default" }} · tiap ${settings.inboxIntervalSec.coerceIn(2, 300)}s" +
-                            (inboxLastPoll?.let { " · poll terakhir ${formatTimestamp(it)}" } ?: " · menunggu poll pertama")
+                        t.inboxPollingSummary(
+                            route = settings.inboxRoute.ifBlank { "default" },
+                            interval = settings.inboxIntervalSec.coerceIn(2, 300),
+                            lastPoll = inboxLastPoll?.let { formatTimestamp(it) }
+                        )
                     } else {
-                        "Inbox polling menunggu service berjalan"
+                        t.inboxWaitingService
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 inboxError?.let { message ->
                     Text(
-                        text = "Inbox error: $message",
+                        text = t.inboxErrorPrefix + message,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -213,17 +217,17 @@ fun HomeScreen(settings: AppSettings) {
             }
         }
 
-        Panel("Endpoint") {
+        Panel(t.endpoint) {
             if (inboxWebhookUrl == null && customUrl == null && localEndpoints.isEmpty()) {
                 Text(
-                    text = "Tidak ada alamat LAN. Hubungkan perangkat ke Wi-Fi yang sama dengan pengirim webhook, atau isi Custom URL publik di Settings.",
+                    text = t.noLanHint,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 if (inboxWebhookUrl != null) {
                     Text(
-                        text = "Webhook publik (inbox)",
+                        text = t.webhookPublicInbox,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -231,7 +235,7 @@ fun HomeScreen(settings: AppSettings) {
                 }
                 if (customUrl != null) {
                     Text(
-                        text = "Custom / public URL",
+                        text = t.customPublicUrl,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -240,7 +244,7 @@ fun HomeScreen(settings: AppSettings) {
                 if (localEndpoints.isNotEmpty()) {
                     if (customUrl != null) {
                         Text(
-                            text = "Local URL",
+                            text = t.localUrl,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -249,7 +253,7 @@ fun HomeScreen(settings: AppSettings) {
                 }
                 if (settings.token.isNotBlank() && inboxWebhookUrl == null) {
                     Text(
-                        text = "Token aktif. Kirim lewat header X-Webhook-Token, Authorization: Bearer, atau ?token=...",
+                        text = t.tokenActiveHint,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -259,7 +263,7 @@ fun HomeScreen(settings: AppSettings) {
                     shape = RoundedCornerShape(6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Share endpoint")
+                    Text(t.shareEndpoint)
                 }
             }
             Button(
@@ -267,11 +271,11 @@ fun HomeScreen(settings: AppSettings) {
                 shape = RoundedCornerShape(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Send test notification")
+                Text(t.sendTestNotification)
             }
         }
 
-        Panel("Contoh request") {
+        Panel(t.sampleRequest) {
             val sampleUrl = primaryUrl ?: "http://<ip-perangkat>:$port${settings.endpoint}"
             val curl = buildString {
                 append("curl -X POST \"").append(sampleUrl).append("\" \\\n")
@@ -301,19 +305,19 @@ fun HomeScreen(settings: AppSettings) {
                 shape = RoundedCornerShape(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Copy curl")
+                Text(t.copyCurl)
             }
             Text(
-                text = "Dari web, lakukan fetch/POST ke endpoint di atas. CORS sudah diizinkan.",
+                text = t.webRequestHint,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        Panel("Activity") {
+        Panel(t.activity) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Stat("Received", requests.toString(), Modifier.weight(1f))
-                Stat("Last", lastAt?.let { formatTimestamp(it) } ?: "-", Modifier.weight(1f))
+                Stat(t.received, requests.toString(), Modifier.weight(1f))
+                Stat(t.last, lastAt?.let { formatTimestamp(it) } ?: "-", Modifier.weight(1f))
             }
             lastTitle?.let { title ->
                 Text(
@@ -340,6 +344,7 @@ fun HomeScreen(settings: AppSettings) {
 @Composable
 private fun EndpointRow(url: String) {
     val context = LocalContext.current
+    val t = LocalStrings.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(8.dp),
@@ -357,8 +362,8 @@ private fun EndpointRow(url: String) {
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = { copyText(context, "Endpoint", url) }) {
-                Text("Copy")
+            TextButton(onClick = { copyText(context, t.endpoint, url) }) {
+                Text(t.copy)
             }
         }
     }

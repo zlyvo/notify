@@ -24,11 +24,12 @@ data class AppSettings(
     val importance: Int = 4,
     val sound: Boolean = true,
     val vibrate: Boolean = true,
-    val ledColor: String = "#3B82F6",
+    val ledColor: String = "#FFFFFF",
     val icon: String = "bell",
     val showRaw: Boolean = false,
     val themeMode: String = "system",
-    val accent: String = "mono"
+    val accent: String = "mono",
+    val language: String = "en"
 ) {
     val endpoint: String
         get() = if (path.startsWith("/")) path else "/$path"
@@ -56,7 +57,8 @@ data class AppSettings(
         put("showRaw", showRaw)
         put("themeMode", themeMode)
         put("accent", accent)
-        put("designVersion", 1)
+        put("language", language)
+        put("designVersion", 2)
     }.toString()
 
     companion object {
@@ -68,6 +70,8 @@ data class AppSettings(
                 val designVersion = o.optInt("designVersion", 0)
                 val storedAccent = o.optString("accent", d.accent)
                 val accent = if (designVersion < 1 && storedAccent == "blue") "mono" else storedAccent
+                val storedLed = o.optString("ledColor", d.ledColor)
+                val ledColor = if (designVersion < 2 && storedLed.equals("#3B82F6", ignoreCase = true)) "#FFFFFF" else storedLed
                 AppSettings(
                     serverEnabled = o.optBoolean("serverEnabled", d.serverEnabled),
                     port = o.optInt("port", d.port),
@@ -86,11 +90,12 @@ data class AppSettings(
                     importance = o.optInt("importance", d.importance),
                     sound = o.optBoolean("sound", d.sound),
                     vibrate = o.optBoolean("vibrate", d.vibrate),
-                    ledColor = o.optString("ledColor", d.ledColor),
+                    ledColor = ledColor,
                     icon = o.optString("icon", d.icon),
                     showRaw = o.optBoolean("showRaw", d.showRaw),
                     themeMode = o.optString("themeMode", d.themeMode),
-                    accent = accent
+                    accent = accent,
+                    language = o.optString("language", d.language)
                 )
             }.getOrDefault(AppSettings())
         }

@@ -1,0 +1,222 @@
+package com.zlyvo.notify.ui
+
+import androidx.compose.runtime.compositionLocalOf
+
+class AppStrings(val language: String) {
+    private val id = language == "id"
+    private fun s(en: String, indo: String) = if (id) indo else en
+
+    val appTitle = "Notify"
+    val tabHome = s("Home", "Home")
+    val tabHistory = s("History", "Riwayat")
+    val tabSettings = s("Settings", "Pengaturan")
+    val serverActive = s("Server active", "Server aktif")
+    val serverStopped = s("Server stopped", "Server berhenti")
+    val copied = s("Copied", "Tersalin")
+    val share = s("Share", "Bagikan")
+
+    // Home
+    val server = "Server"
+    val running = s("Running", "Berjalan")
+    val stopped = s("Stopped", "Berhenti")
+    val enableServerHint = s(
+        "Enable the server so this device can receive webhooks from the network.",
+        "Aktifkan server agar perangkat ini bisa menerima webhook dari jaringan."
+    )
+    val inboxWaitingService = s(
+        "Inbox polling waiting for service to start",
+        "Inbox polling menunggu service berjalan"
+    )
+    val inboxErrorPrefix = s("Inbox error: ", "Error inbox: ")
+    val endpoint = "Endpoint"
+    val noLanHint = s(
+        "No LAN address. Connect the device to the same Wi-Fi as the webhook sender, or fill in Public custom URL in Settings.",
+        "Tidak ada alamat LAN. Hubungkan perangkat ke Wi-Fi yang sama dengan pengirim webhook, atau isi Custom URL publik di Settings."
+    )
+    val webhookPublicInbox = s("Public webhook (inbox)", "Webhook publik (inbox)")
+    val customPublicUrl = s("Custom / public URL", "URL custom / publik")
+    val localUrl = s("Local URL", "URL lokal")
+    val tokenActiveHint = s(
+        "Token active. Send via X-Webhook-Token header, Authorization: Bearer, or ?token=...",
+        "Token aktif. Kirim lewat header X-Webhook-Token, Authorization: Bearer, atau ?token=..."
+    )
+    val shareEndpoint = s("Share endpoint", "Bagikan endpoint")
+    val sendTestNotification = s("Send test notification", "Kirim notifikasi tes")
+    val notificationPermissionRequired = s("Notification permission is required", "Izin notifikasi diperlukan")
+    val testNotificationTitle = s("Test notification", "Notifikasi tes")
+    val testNotificationMessage = s("If you can read this, Notify is working.", "Jika kamu bisa membaca ini, Notify berfungsi.")
+    val testNotificationSource = s("manual test", "tes manual")
+    val testNotificationSent = s("Test notification sent", "Notifikasi tes terkirim")
+    val enableNotificationsToSee = s("Enable notifications to see it", "Aktifkan notifikasi untuk melihatnya")
+    val sampleRequest = s("Sample request", "Contoh request")
+    val copyCurl = s("Copy curl", "Salin curl")
+    val webRequestHint = s(
+        "From the web, fetch/POST to the endpoint above. CORS is allowed.",
+        "Dari web, lakukan fetch/POST ke endpoint di atas. CORS sudah diizinkan."
+    )
+    val activity = s("Activity", "Aktivitas")
+    val received = s("Received", "Diterima")
+    val last = s("Last", "Terakhir")
+    val copy = s("Copy", "Salin")
+
+    // Settings
+    val port = "Port"
+    val portRange = "1024 - 65535"
+    val invalidPort = s("Use a port 1024-65535", "Gunakan port 1024-65535")
+    val customPath = s("Custom path", "Custom path")
+    val customPathHint = s(
+        "Free-form, e.g. /webhook or /api/v1/hooks/abc",
+        "Bebas, contoh: /webhook atau /api/v1/hooks/abc"
+    )
+    val customPublicUrlLabel = s("Public custom URL (optional)", "Custom URL publik (opsional)")
+    val customPublicUrlHint = s(
+        "For tunnel/reverse proxy, e.g. https://notify.domain.com/webhook. Used for share & curl sample.",
+        "Untuk tunnel/reverse proxy, mis. https://notify.domain.com/webhook. Dipakai untuk share & contoh curl."
+    )
+    val tokenOptional = s("Token (optional)", "Token (opsional)")
+    val tokenHint = s(
+        "Send via X-Webhook-Token, Authorization: Bearer, or ?token=",
+        "Kirim lewat X-Webhook-Token, Authorization: Bearer, atau ?token="
+    )
+    val autoStartOnBoot = s("Start automatically on boot", "Start otomatis saat boot")
+    val autoStartOnBootHint = s(
+        "Server restarts after device reboot",
+        "Server dijalankan lagi setelah perangkat restart"
+    )
+    val batteryAlreadyDisabled = s("Battery optimization is already disabled", "Optimasi baterai sudah dinonaktifkan")
+    val disableBatteryOptimization = s("Disable battery optimization", "Nonaktifkan optimasi baterai")
+    val inboxPollingPanel = "Inbox (polling)"
+    val inboxPollingDescription = s(
+        "Tunnel-free alternative: web POSTs to a public server (e.g. https://codespace.cv/api/webhook), events are stored in D1, and this app polls and shows notifications.",
+        "Alternatif tanpa tunnel: web POST ke server publik (mis. https://codespace.cv/api/webhook), event disimpan di D1, lalu aplikasi ini polling dan menampilkan notifikasi."
+    )
+    val enableInboxPolling = s("Enable inbox polling", "Aktifkan polling inbox")
+    val enableInboxPollingHint = s(
+        "Service starts automatically when polling is enabled",
+        "Service akan dinyalakan otomatis saat polling aktif"
+    )
+    val inboxUrlLabel = "Inbox URL / base URL"
+    val inboxUrlHint = s(
+        "Example: https://codespace.cv (automatically uses /api/inbox and /api/inbox/ack)",
+        "Contoh: https://codespace.cv (otomatis pakai /api/inbox dan /api/inbox/ack)"
+    )
+    val inboxTokenLabel = "Inbox token"
+    val inboxTokenHint = s(
+        "Same as WEBHOOK_INBOX_TOKEN in wrangler.toml",
+        "Sama dengan WEBHOOK_INBOX_TOKEN di wrangler.toml"
+    )
+    val routeLabel = "Route"
+    val routeHint = s(
+        "Default: default. Supports multi-segment, e.g. order/paid",
+        "Default: default. Bisa juga multi-segmen, mis. order/paid"
+    )
+    val pollIntervalLabel = s("Polling interval (seconds)", "Interval polling (detik)")
+    val pollIntervalHint = s("2 - 300 seconds", "2 - 300 detik")
+    val notificationPanel = s("Notification", "Notifikasi")
+    val preset = "Preset"
+    val titleTemplate = "Title template"
+    val titleTemplateHint = "Placeholders: {{title}}, {{field}}, {{source}}, {{time}}"
+    val bodyTemplate = "Body template"
+    val bodyTemplateHint = "Placeholders: {{message}}, {{field.nested}}, {{json}}, {{raw}}"
+    val importance = s("Importance", "Prioritas")
+    val sound = s("Sound", "Suara")
+    val vibration = s("Vibration", "Getaran")
+    val showRawInNotification = s("Show raw JSON in notification", "Tampilkan raw JSON di notifikasi")
+    val showRawHint = s(
+        "Full payload shown when the notification is expanded",
+        "Payload lengkap tampil saat notifikasi diperluas"
+    )
+    val notificationColorLed = s("Notification color & LED", "Warna notifikasi & LED")
+    val icon = s("Icon", "Ikon")
+    val openSystemNotificationSettings = s(
+        "Open system notification settings",
+        "Buka pengaturan notifikasi sistem"
+    )
+    val appearance = s("Appearance", "Tampilan")
+    val theme = s("Theme", "Tema")
+    val themeSystem = s("System", "Sistem")
+    val themeLight = s("Light", "Terang")
+    val themeDark = s("Dark", "Gelap")
+    val languageLabel = s("Language", "Bahasa")
+    val languageEnglish = "English"
+    val languageIndonesian = "Bahasa Indonesia"
+    val accentColor = s("Accent color", "Warna aksen")
+    val about = s("About", "Tentang")
+    val aboutText = s(
+        "This app runs a small HTTP server on the device. Webhook senders must be able to reach the device IP (same network), or use a public tunnel to this port, or use inbox polling.",
+        "Aplikasi ini menjalankan HTTP server kecil di perangkat. Pengirim webhook harus bisa menjangkau IP perangkat (jaringan yang sama), atau gunakan tunnel publik ke port ini, atau pakai inbox polling."
+    )
+    val aboutPayloadHint = s(
+        "JSON payload: title/message fields are used automatically, or configure your own template. Other fields can be accessed with {{fieldName}}.",
+        "Payload JSON: field title/message dipakai otomatis, atau atur template sendiri. Field lain bisa diakses dengan {{namaField}}."
+    )
+    val aboutPayloadExample = s(
+        "Example payload: {\"title\":\"New order\",\"message\":\"Order #123\",\"amount\":50000}",
+        "Contoh payload: {\"title\":\"Order baru\",\"message\":\"Pesanan #123\",\"amount\":50000}"
+    )
+
+    // History
+    val noWebhooksTitle = s("No webhooks yet", "Belum ada webhook masuk")
+    val noWebhooksSubtitle = s(
+        "Enable the server and send a request to the endpoint on the Home page.",
+        "Aktifkan server lalu kirim request ke endpoint di halaman Home."
+    )
+    val clearAll = s("Clear all", "Hapus semua")
+    val notNotifiedSuffix = s(" · not notified", " · tidak dinotifikasi")
+    val webhookPayloadLabel = s("Webhook payload", "Payload webhook")
+    val delete = s("Delete", "Hapus")
+
+    fun notificationCount(count: Int): String = when {
+        id -> "$count notifikasi"
+        count == 1 -> "1 notification"
+        else -> "$count notifications"
+    }
+
+    fun inboxPollingSummary(route: String, interval: Int, lastPoll: String?): String {
+        val base = s(
+            "Inbox polling active · route $route · every ${interval}s",
+            "Inbox polling aktif · route $route · tiap ${interval}s"
+        )
+        val suffix = if (lastPoll != null) {
+            s(" · last poll $lastPoll", " · poll terakhir $lastPoll")
+        } else {
+            s(" · waiting for first poll", " · menunggu poll pertama")
+        }
+        return base + suffix
+    }
+
+    fun fromLabel(source: String): String = s("from $source", "dari $source")
+
+    fun presetLabel(presetId: String): String = when (presetId) {
+        "urgent" -> s("Urgent", "Penting")
+        "silent" -> s("Silent", "Senyap")
+        "minimal" -> s("Minimal", "Minimal")
+        "chat" -> "Chat"
+        else -> "Default"
+    }
+
+    fun iconLabel(key: String): String = when (key) {
+        "bell" -> s("Bell", "Lonceng")
+        "chat" -> "Chat"
+        "check" -> s("Check", "Centang")
+        "alert" -> s("Alert", "Peringatan")
+        "star" -> s("Star", "Bintang")
+        "download" -> s("Download", "Unduh")
+        else -> key
+    }
+
+    fun importanceLabel(value: Int): String = when (value.coerceIn(2, 5)) {
+        2 -> s("Low", "Rendah")
+        3 -> "Default"
+        4 -> s("High", "Tinggi")
+        else -> s("Max", "Maks")
+    }
+}
+
+private val EnglishStrings = AppStrings("en")
+private val IndonesianStrings = AppStrings("id")
+
+fun stringsFor(language: String): AppStrings =
+    if (language == "id") IndonesianStrings else EnglishStrings
+
+val LocalStrings = compositionLocalOf { EnglishStrings }

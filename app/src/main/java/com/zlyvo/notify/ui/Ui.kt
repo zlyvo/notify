@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.zlyvo.notify.data.SettingsRepository
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -35,7 +36,8 @@ import java.time.format.DateTimeFormatter
 fun copyText(context: Context, label: String, text: String) {
     val clipboard = context.getSystemService(ClipboardManager::class.java)
     clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
-    Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+    val language = SettingsRepository.get(context).settings.value.language
+    Toast.makeText(context, stringsFor(language).copied, Toast.LENGTH_SHORT).show()
 }
 
 fun shareText(context: Context, text: String) {
@@ -43,7 +45,9 @@ fun shareText(context: Context, text: String) {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)
     }
-    runCatching { context.startActivity(Intent.createChooser(intent, "Share")) }
+    val language = SettingsRepository.get(context).settings.value.language
+    val title = stringsFor(language).share
+    runCatching { context.startActivity(Intent.createChooser(intent, title)) }
 }
 
 fun formatTimestamp(timestamp: Long): String {

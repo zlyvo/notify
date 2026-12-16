@@ -179,16 +179,6 @@ object NotificationHelper {
             context, id, openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val copyIntent = PendingIntent.getBroadcast(
-            context,
-            id,
-            Intent(context, CopyReceiver::class.java).apply {
-                action = CopyReceiver.ACTION_COPY
-                putExtra(CopyReceiver.EXTRA_TEXT, payload)
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
         val bigText = buildString {
             append(message)
             if (settings.showRaw && payload.isNotBlank()) {
@@ -216,7 +206,6 @@ object NotificationHelper {
             .setWhen(System.currentTimeMillis())
             .setShowWhen(true)
             .setContentIntent(contentIntent)
-            .addAction(0, "Copy JSON", copyIntent)
             .build()
 
         return try {

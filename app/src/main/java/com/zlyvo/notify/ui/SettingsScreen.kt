@@ -64,25 +64,17 @@ private data class NotificationPreset(
 )
 
 private val presets = listOf(
-    NotificationPreset("default", "Default", 4, true, true, "bell", "#3B82F6"),
+    NotificationPreset("default", "Default", 4, true, true, "bell", "#FFFFFF"),
     NotificationPreset("chat", "Chat", 4, true, true, "chat", "#22C55E"),
     NotificationPreset("urgent", "Urgent", 5, true, true, "alert", "#EF4444"),
     NotificationPreset("silent", "Silent", 2, false, false, "check", "#64748B"),
     NotificationPreset("minimal", "Minimal", 3, false, false, "star", "#8B5CF6")
 )
 
-private val iconLabels = mapOf(
-    "bell" to "Bell",
-    "chat" to "Chat",
-    "check" to "Check",
-    "alert" to "Alert",
-    "star" to "Star",
-    "download" to "Download"
-)
-
 @Composable
 fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
     val context = LocalContext.current
+    val t = LocalStrings.current
     var portText by remember(settings.port) { mutableStateOf(settings.port.toString()) }
     val portValue = portText.toIntOrNull()
     val portValid = portValue != null && portValue in 1024..65535
@@ -97,7 +89,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Panel("Server") {
+        Panel(t.server) {
             OutlinedTextField(
                 value = portText,
                 onValueChange = { value ->
@@ -107,10 +99,10 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                         if (port in 1024..65535) repo.update { it.copy(port = port) }
                     }
                 },
-                label = { Text("Port") },
+                label = { Text(t.port) },
                 isError = !portValid,
                 supportingText = {
-                    Text(if (portValid) "1024 - 65535" else "Gunakan port 1024-65535")
+                    Text(if (portValid) t.portRange else t.invalidPort)
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
@@ -124,17 +116,17 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                         repo.update { it.copy(path = prefixed) }
                     }
                 },
-                label = { Text("Custom path") },
-                supportingText = { Text("Bebas, contoh: /webhook atau /api/v1/hooks/abc") },
+                label = { Text(t.customPath) },
+                supportingText = { Text(t.customPathHint) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
                 value = settings.publicUrl,
                 onValueChange = { value -> repo.update { it.copy(publicUrl = value.trim()) } },
-                label = { Text("Custom URL publik (opsional)") },
+                label = { Text(t.customPublicUrlLabel) },
                 supportingText = {
-                    Text("Untuk tunnel/reverse proxy, mis. https://notify.domain.com/webhook. Dipakai untuk share & contoh curl.")
+                    Text(t.customPublicUrlHint)
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 singleLine = true,
@@ -143,16 +135,16 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             OutlinedTextField(
                 value = settings.token,
                 onValueChange = { value -> repo.update { it.copy(token = value) } },
-                label = { Text("Token (opsional)") },
+                label = { Text(t.tokenOptional) },
                 supportingText = {
-                    Text("Kirim lewat X-Webhook-Token, Authorization: Bearer, atau ?token=")
+                    Text(t.tokenHint)
                 },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             SwitchRow(
-                title = "Start otomatis saat boot",
-                subtitle = "Server dijalankan lagi setelah perangkat restart",
+                title = t.autoStartOnBoot,
+                subtitle = t.autoStartOnBootHint,
                 checked = settings.autoStart,
                 onCheckedChange = { value -> repo.update { it.copy(autoStart = value) } }
             )
@@ -164,7 +156,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                     if (ignoring) {
                         Toast.makeText(
                             context,
-                            "Battery optimization is already disabled",
+                            t.batteryAlreadyDisabled,
                             Toast.LENGTH_SHORT
                         ).show()
                     } else {
@@ -186,19 +178,19 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Disable battery optimization")
+                Text(t.disableBatteryOptimization)
             }
         }
 
-        Panel("Inbox (polling)") {
+        Panel(t.inboxPollingPanel) {
             Text(
-                text = "Alternatif tanpa tunnel: web POST ke server publik (mis. https://codespace.cv/api/webhook), event disimpan di D1, lalu aplikasi ini polling dan menampilkan notifikasi.",
+                text = t.inboxPollingDescription,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             SwitchRow(
-                title = "Aktifkan polling inbox",
-                subtitle = "Service akan dinyalakan otomatis saat polling aktif",
+                title = t.enableInboxPolling,
+                subtitle = t.enableInboxPollingHint,
                 checked = settings.inboxEnabled,
                 onCheckedChange = { value ->
                     val next = repo.update { it.copy(inboxEnabled = value) }
@@ -210,9 +202,9 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             OutlinedTextField(
                 value = settings.inboxUrl,
                 onValueChange = { value -> repo.update { it.copy(inboxUrl = value.trim()) } },
-                label = { Text("Inbox URL / base URL") },
+                label = { Text(t.inboxUrlLabel) },
                 supportingText = {
-                    Text("Contoh: https://codespace.cv (otomatis pakai /api/inbox dan /api/inbox/ack)")
+                    Text(t.inboxUrlHint)
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 singleLine = true,
@@ -221,8 +213,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             OutlinedTextField(
                 value = settings.inboxToken,
                 onValueChange = { value -> repo.update { it.copy(inboxToken = value.trim()) } },
-                label = { Text("Inbox token") },
-                supportingText = { Text("Sama dengan WEBHOOK_INBOX_TOKEN di wrangler.toml") },
+                label = { Text(t.inboxTokenLabel) },
+                supportingText = { Text(t.inboxTokenHint) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -233,8 +225,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                         repo.update { it.copy(inboxRoute = raw) }
                     }
                 },
-                label = { Text("Route") },
-                supportingText = { Text("Default: default. Bisa juga multi-segmen, mis. order/paid") },
+                label = { Text(t.routeLabel) },
+                supportingText = { Text(t.routeHint) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -247,17 +239,17 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                         if (seconds in 2..300) repo.update { it.copy(inboxIntervalSec = seconds) }
                     }
                 },
-                label = { Text("Interval polling (detik)") },
-                supportingText = { Text("2 - 300 detik") },
+                label = { Text(t.pollIntervalLabel) },
+                supportingText = { Text(t.pollIntervalHint) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
         }
 
-        Panel("Notification") {
+        Panel(t.notificationPanel) {
             Text(
-                text = "Preset",
+                text = t.preset,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium
             )
@@ -280,7 +272,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                                 )
                             }
                         },
-                        label = { Text(preset.label) }
+                        label = { Text(t.presetLabel(preset.id)) }
                     )
                 }
             }
@@ -290,8 +282,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 onValueChange = { value ->
                     repo.update { it.copy(titleTemplate = value, preset = "custom") }
                 },
-                label = { Text("Title template") },
-                supportingText = { Text("Placeholder: {{title}}, {{field}}, {{source}}, {{time}}") },
+                label = { Text(t.titleTemplate) },
+                supportingText = { Text(t.titleTemplateHint) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -300,9 +292,9 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 onValueChange = { value ->
                     repo.update { it.copy(bodyTemplate = value, preset = "custom") }
                 },
-                label = { Text("Body template") },
+                label = { Text(t.bodyTemplate) },
                 supportingText = {
-                    Text("Placeholder: {{message}}, {{field.nested}}, {{json}}, {{raw}}")
+                    Text(t.bodyTemplateHint)
                 },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -311,12 +303,12 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Importance",
+                        text = t.importance,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        text = importanceLabel(settings.importance),
+                        text = t.importanceLabel(settings.importance),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -334,22 +326,22 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             }
 
             SwitchRow(
-                title = "Sound",
+                title = t.sound,
                 checked = settings.sound,
                 onCheckedChange = { value ->
                     repo.update { it.copy(sound = value, preset = "custom") }
                 }
             )
             SwitchRow(
-                title = "Vibration",
+                title = t.vibration,
                 checked = settings.vibrate,
                 onCheckedChange = { value ->
                     repo.update { it.copy(vibrate = value, preset = "custom") }
                 }
             )
             SwitchRow(
-                title = "Show raw JSON in notification",
-                subtitle = "Payload lengkap tampil saat notifikasi diperluas",
+                title = t.showRawInNotification,
+                subtitle = t.showRawHint,
                 checked = settings.showRaw,
                 onCheckedChange = { value ->
                     repo.update { it.copy(showRaw = value, preset = "custom") }
@@ -357,7 +349,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             )
 
             Text(
-                text = "Notification color & LED",
+                text = t.notificationColorLed,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium
             )
@@ -369,7 +361,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             )
 
             Text(
-                text = "Icon",
+                text = t.icon,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium
             )
@@ -383,7 +375,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                         onClick = {
                             repo.update { it.copy(icon = key, preset = "custom") }
                         },
-                        label = { Text(iconLabels[key] ?: key) }
+                        label = { Text(t.iconLabel(key)) }
                     )
                 }
             }
@@ -400,17 +392,17 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Open system notification settings")
+                Text(t.openSystemNotificationSettings)
             }
         }
 
-        Panel("Appearance") {
+        Panel(t.appearance) {
             Text(
-                text = "Theme",
+                text = t.theme,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium
             )
-            val themes = listOf("system" to "System", "light" to "Light", "dark" to "Dark")
+            val themes = listOf("system" to t.themeSystem, "light" to t.themeLight, "dark" to t.themeDark)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -424,7 +416,25 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 }
             }
             Text(
-                text = "Accent color",
+                text = t.languageLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
+            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val languages = listOf("en" to t.languageEnglish, "id" to t.languageIndonesian)
+                languages.forEach { (id, label) ->
+                    FilterChip(
+                        selected = settings.language == id,
+                        onClick = { repo.update { it.copy(language = id) } },
+                        label = { Text(label) }
+                    )
+                }
+            }
+            Text(
+                text = t.accentColor,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium
             )
@@ -450,14 +460,14 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             }
         }
 
-        Panel("About") {
+        Panel(t.about) {
             Text(
-                text = "Notify ${BuildConfig.VERSION_NAME}",
+                text = "${t.appTitle} ${BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "Aplikasi ini menjalankan HTTP server kecil di perangkat. Pengirim webhook harus bisa menjangkau IP perangkat (jaringan yang sama), atau gunakan tunnel publik ke port ini.",
+                text = t.aboutText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -466,7 +476,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             val endpoint = customUrl ?: if (address != null) {
                 Network.endpointUrl(address, settings.port, settings.endpoint)
             } else {
-                "http://<ip-perangkat>:${settings.port}${settings.endpoint}"
+                "http://<device-ip>:${settings.port}${settings.endpoint}"
             }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
@@ -483,12 +493,12 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 )
             }
             Text(
-                text = "Payload JSON: field title/message dipakai otomatis, atau atur template sendiri. Field lain bisa diakses dengan {{namaField}}.",
+                text = t.aboutPayloadHint,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Contoh payload: {\"title\":\"Order baru\",\"message\":\"Pesanan #123\",\"amount\":50000}",
+                text = t.aboutPayloadExample,
                 fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -555,11 +565,4 @@ private fun SwitchRow(
             )
         )
     }
-}
-
-private fun importanceLabel(value: Int): String = when (value.coerceIn(2, 5)) {
-    2 -> "Low"
-    3 -> "Default"
-    4 -> "High"
-    else -> "Max"
 }

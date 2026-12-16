@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,19 +56,21 @@ class MainActivity : ComponentActivity() {
         val repo = SettingsRepository.get(this)
         setContent {
             val settings by repo.settings.collectAsStateWithLifecycle()
-            NotifyTheme(settings.themeMode, settings.accent) {
-                AppBackground {
-                    NotifyApp(repo)
+            CompositionLocalProvider(LocalStrings provides stringsFor(settings.language)) {
+                NotifyTheme(settings.themeMode, settings.accent) {
+                    AppBackground {
+                        NotifyApp(repo)
+                    }
                 }
             }
         }
     }
 }
 
-private enum class Tab(val label: String) {
-    Home("Home"),
-    History("History"),
-    Settings("Settings")
+private enum class Tab {
+    Home,
+    History,
+    Settings
 }
 
 private fun Tab.icon(): ImageVector = when (this) {
@@ -84,6 +87,7 @@ fun NotifyApp(repo: SettingsRepository) {
     val running by ServerState.running.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.Home.name) }
     val current = Tab.entries.firstOrNull { it.name == tab } ?: Tab.Home
+    val t = LocalStrings.current
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -122,7 +126,7 @@ fun NotifyApp(repo: SettingsRepository) {
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Text(
-                            text = (if (running) "Server active" else "Server stopped").uppercase(),
+                            text = (if (running) t.serverActive else t.serverStopped).uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (running) MaterialTheme.colorScheme.onBackground
                             else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -144,11 +148,16 @@ fun NotifyApp(repo: SettingsRepository) {
                     tonalElevation = 0.dp
                 ) {
                     Tab.entries.forEach { item ->
+                        val label = when (item) {
+                            Tab.Home -> t.tabHome
+                            Tab.History -> t.tabHistory
+                            Tab.Settings -> t.tabSettings
+                        }
                         NavigationBarItem(
                             selected = current == item,
                             onClick = { tab = item.name },
-                            icon = { Icon(item.icon(), contentDescription = item.label) },
-                            label = { Text(item.label) },
+                            icon = { Icon(item.icon(), contentDescription = label) },
+                            label = { Text(label) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.onPrimary,
                                 selectedTextColor = MaterialTheme.colorScheme.onSurface,
