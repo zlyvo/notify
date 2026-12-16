@@ -18,7 +18,7 @@ Aplikasi Android native (Kotlin + Jetpack Compose) untuk menerima **webhook** da
   - Opsi menampilkan raw JSON di notifikasi yang diperluas.
   - Tombol aksi **Copy JSON** di notifikasi.
 - **Riwayat** — 200 notifikasi terakhir tersimpan, bisa lihat payload, copy, hapus.
-- **Tema aplikasi** — light/dark/system dan pilihan warna aksen.
+- **Tema aplikasi** — desain monochrome gelap/terang mengikuti [codespace.cv](https://codespace.cv) (dotted grid background, card bergaris tipis, font **Space Grotesk** untuk body dan **Stack Sans Notch** untuk judul/label), plus pilihan warna aksen.
 - **Berjalan di background** — foreground service + wake lock + Wi-Fi lock, opsional auto-start saat boot dan panduan menonaktifkan battery optimization.
 - **Inbox / polling (opsional)** — polling event dari server webhook publik (mis. secure-signed `https://codespace.cv/api/inbox`) sehingga tidak perlu tunnel. Event diambil berkala, ditampilkan sebagai notifikasi, lalu di-ack otomatis.
 - **Test notification** langsung dari aplikasi.

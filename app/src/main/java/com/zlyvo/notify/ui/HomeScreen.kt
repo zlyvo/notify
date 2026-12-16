@@ -6,6 +6,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,6 +65,7 @@ fun HomeScreen(settings: AppSettings) {
     val lastMessage by ServerState.lastMessage.collectAsStateWithLifecycle()
     val inboxPolling by ServerState.inboxPolling.collectAsStateWithLifecycle()
     val inboxError by ServerState.inboxError.collectAsStateWithLifecycle()
+    val inboxLastPoll by ServerState.inboxLastPoll.collectAsStateWithLifecycle()
 
     val addresses = remember(running, settings.port) { Network.ipv4Addresses() }
     val port = if (running) activePort else settings.port
@@ -164,7 +167,15 @@ fun HomeScreen(settings: AppSettings) {
                         } else {
                             WebhookService.stop(context)
                         }
-                    }
+                    },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                        checkedTrackColor = MaterialTheme.colorScheme.primary,
+                        checkedBorderColor = MaterialTheme.colorScheme.primary,
+                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.background,
+                        uncheckedBorderColor = MaterialTheme.colorScheme.outline
+                    )
                 )
             }
             error?.let { message ->
@@ -184,7 +195,8 @@ fun HomeScreen(settings: AppSettings) {
             if (inboxConfigured) {
                 Text(
                     text = if (inboxPolling) {
-                        "Inbox polling aktif · route ${settings.inboxRoute.ifBlank { "default" }} · tiap ${settings.inboxIntervalSec.coerceIn(2, 300)}s"
+                        "Inbox polling aktif · route ${settings.inboxRoute.ifBlank { "default" }} · tiap ${settings.inboxIntervalSec.coerceIn(2, 300)}s" +
+                            (inboxLastPoll?.let { " · poll terakhir ${formatTimestamp(it)}" } ?: " · menunggu poll pertama")
                     } else {
                         "Inbox polling menunggu service berjalan"
                     },
@@ -244,6 +256,7 @@ fun HomeScreen(settings: AppSettings) {
                 }
                 OutlinedButton(
                     onClick = { primaryUrl?.let { shareText(context, it) } },
+                    shape = RoundedCornerShape(6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Share endpoint")
@@ -251,6 +264,7 @@ fun HomeScreen(settings: AppSettings) {
             }
             Button(
                 onClick = sendTest,
+                shape = RoundedCornerShape(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Send test notification")
@@ -269,7 +283,8 @@ fun HomeScreen(settings: AppSettings) {
             }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Text(
                     text = curl,
@@ -283,6 +298,7 @@ fun HomeScreen(settings: AppSettings) {
             }
             OutlinedButton(
                 onClick = { copyText(context, "curl", curl) },
+                shape = RoundedCornerShape(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Copy curl")
@@ -326,7 +342,8 @@ private fun EndpointRow(url: String) {
     val context = LocalContext.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(10.dp)
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
             modifier = Modifier
@@ -352,7 +369,8 @@ private fun Stat(label: String, value: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(10.dp)
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(

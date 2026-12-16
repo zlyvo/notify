@@ -28,7 +28,7 @@ data class AppSettings(
     val icon: String = "bell",
     val showRaw: Boolean = false,
     val themeMode: String = "system",
-    val accent: String = "blue"
+    val accent: String = "mono"
 ) {
     val endpoint: String
         get() = if (path.startsWith("/")) path else "/$path"
@@ -56,6 +56,7 @@ data class AppSettings(
         put("showRaw", showRaw)
         put("themeMode", themeMode)
         put("accent", accent)
+        put("designVersion", 1)
     }.toString()
 
     companion object {
@@ -64,6 +65,9 @@ data class AppSettings(
             return runCatching {
                 val o = JSONObject(raw)
                 val d = AppSettings()
+                val designVersion = o.optInt("designVersion", 0)
+                val storedAccent = o.optString("accent", d.accent)
+                val accent = if (designVersion < 1 && storedAccent == "blue") "mono" else storedAccent
                 AppSettings(
                     serverEnabled = o.optBoolean("serverEnabled", d.serverEnabled),
                     port = o.optInt("port", d.port),
@@ -86,7 +90,7 @@ data class AppSettings(
                     icon = o.optString("icon", d.icon),
                     showRaw = o.optBoolean("showRaw", d.showRaw),
                     themeMode = o.optString("themeMode", d.themeMode),
-                    accent = o.optString("accent", d.accent)
+                    accent = accent
                 )
             }.getOrDefault(AppSettings())
         }

@@ -5,6 +5,7 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings as AndroidSettings
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,6 +50,7 @@ import com.zlyvo.notify.BuildConfig
 import com.zlyvo.notify.data.AppSettings
 import com.zlyvo.notify.data.SettingsRepository
 import com.zlyvo.notify.notify.NotificationHelper
+import com.zlyvo.notify.server.WebhookService
 import com.zlyvo.notify.util.Network
 
 private data class NotificationPreset(
@@ -154,6 +157,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 onCheckedChange = { value -> repo.update { it.copy(autoStart = value) } }
             )
             OutlinedButton(
+                shape = RoundedCornerShape(6.dp),
                 onClick = {
                     val powerManager = context.getSystemService(PowerManager::class.java)
                     val ignoring = powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
@@ -194,9 +198,14 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             )
             SwitchRow(
                 title = "Aktifkan polling inbox",
-                subtitle = "Butuh server (tombol Running di Home) tetap aktif",
+                subtitle = "Service akan dinyalakan otomatis saat polling aktif",
                 checked = settings.inboxEnabled,
-                onCheckedChange = { value -> repo.update { it.copy(inboxEnabled = value) } }
+                onCheckedChange = { value ->
+                    val next = repo.update { it.copy(inboxEnabled = value) }
+                    if (value && next.inboxUrl.isNotBlank() && next.inboxToken.isNotBlank()) {
+                        runCatching { WebhookService.start(context) }
+                    }
+                }
             )
             OutlinedTextField(
                 value = settings.inboxUrl,
@@ -380,6 +389,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             }
 
             OutlinedButton(
+                shape = RoundedCornerShape(6.dp),
                 onClick = {
                     runCatching {
                         context.startActivity(
@@ -430,8 +440,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                             .clip(CircleShape)
                             .background(option.color)
                             .border(
-                                width = if (selected) 3.dp else 1.dp,
-                                color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                                width = if (selected) 2.dp else 1.dp,
+                                color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                                 shape = CircleShape
                             )
                             .clickable { repo.update { it.copy(accent = option.id) } }
@@ -460,7 +470,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(10.dp)
+                shape = RoundedCornerShape(8.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Text(
                     text = endpoint,
@@ -500,8 +511,8 @@ private fun ColorSwatches(selectedHex: String, onSelect: (String) -> Unit) {
                     .clip(CircleShape)
                     .background(option.color)
                     .border(
-                        width = if (selected) 3.dp else 1.dp,
-                        color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+                        width = if (selected) 2.dp else 1.dp,
+                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
                         shape = CircleShape
                     )
                     .clickable { onSelect(option.hex) }
@@ -531,7 +542,18 @@ private fun SwitchRow(
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                checkedTrackColor = MaterialTheme.colorScheme.primary,
+                checkedBorderColor = MaterialTheme.colorScheme.primary,
+                uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                uncheckedTrackColor = MaterialTheme.colorScheme.background,
+                uncheckedBorderColor = MaterialTheme.colorScheme.outline
+            )
+        )
     }
 }
 
