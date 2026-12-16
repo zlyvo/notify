@@ -8,6 +8,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -166,9 +167,10 @@ fun NotifyTheme(mode: String, accent: String, content: @Composable () -> Unit) {
             onError = Color(0xFFFFFFFF)
         )
     }
+    val typography = remember { notifyTypography() }
     MaterialTheme(
         colorScheme = scheme,
-        typography = notifyTypography(),
+        typography = typography,
         shapes = NotifyShapes,
         content = content
     )

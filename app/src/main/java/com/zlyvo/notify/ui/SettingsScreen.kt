@@ -13,6 +13,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -33,6 +34,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +54,8 @@ import com.zlyvo.notify.data.SettingsRepository
 import com.zlyvo.notify.notify.NotificationHelper
 import com.zlyvo.notify.server.WebhookService
 import com.zlyvo.notify.util.Network
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private data class NotificationPreset(
     val id: String,
@@ -82,13 +86,12 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
         mutableStateOf(settings.inboxIntervalSec.toString())
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item {
         Panel(t.server) {
             OutlinedTextField(
                 value = portText,
@@ -181,7 +184,9 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 Text(t.disableBatteryOptimization)
             }
         }
+        }
 
+        item {
         Panel(t.inboxPollingPanel) {
             Text(
                 text = t.inboxPollingDescription,
@@ -246,7 +251,9 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 modifier = Modifier.fillMaxWidth()
             )
         }
+        }
 
+        item {
         Panel(t.notificationPanel) {
             Text(
                 text = t.preset,
@@ -395,7 +402,9 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 Text(t.openSystemNotificationSettings)
             }
         }
+        }
 
+        item {
         Panel(t.appearance) {
             Text(
                 text = t.theme,
@@ -459,7 +468,9 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 }
             }
         }
+        }
 
+        item {
         Panel(t.about) {
             Text(
                 text = "${t.appTitle} ${BuildConfig.VERSION_NAME}",
@@ -471,10 +482,14 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            val address = remember { Network.primaryAddress() }
+            var address by remember { mutableStateOf(Network.cachedPrimaryAddress()) }
+            LaunchedEffect(Unit) {
+                address = withContext(Dispatchers.IO) { Network.primaryAddress() }
+            }
             val customUrl = settings.publicUrl.trim().ifBlank { null }
-            val endpoint = customUrl ?: if (address != null) {
-                Network.endpointUrl(address, settings.port, settings.endpoint)
+            val resolvedAddress = address
+            val endpoint = customUrl ?: if (resolvedAddress != null) {
+                Network.endpointUrl(resolvedAddress, settings.port, settings.endpoint)
             } else {
                 "http://<device-ip>:${settings.port}${settings.endpoint}"
             }
@@ -503,6 +518,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
         }
     }
 }

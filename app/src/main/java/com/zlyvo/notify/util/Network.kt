@@ -1,10 +1,24 @@
 package com.zlyvo.notify.util
 
+import android.os.SystemClock
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
 object Network {
-    fun ipv4Addresses(): List<String> {
+    @Volatile
+    private var cached: List<String> = emptyList()
+
+    @Volatile
+    private var cachedAt: Long = 0L
+
+    fun cachedIpv4Addresses(): List<String> = cached
+
+    fun cachedPrimaryAddress(): String? = cached.firstOrNull()
+
+    fun ipv4Addresses(force: Boolean = false): List<String> {
+        val now = SystemClock.elapsedRealtime()
+        if (!force && cachedAt != 0L && now - cachedAt < 5000L) return cached
+
         val result = mutableListOf<String>()
         runCatching {
             val interfaces = NetworkInterface.getNetworkInterfaces() ?: return@runCatching
@@ -20,7 +34,10 @@ object Network {
                 }
             }
         }
-        return result.distinct().sortedBy { score(it) }
+        val sorted = result.distinct().sortedBy { score(it) }
+        cached = sorted
+        cachedAt = now
+        return sorted
     }
 
     private fun score(ip: String): Int = when {

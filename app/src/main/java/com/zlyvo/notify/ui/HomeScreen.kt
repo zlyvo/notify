@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +53,8 @@ import com.zlyvo.notify.server.InboxClient
 import com.zlyvo.notify.server.ServerState
 import com.zlyvo.notify.server.WebhookService
 import com.zlyvo.notify.util.Network
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun HomeScreen(settings: AppSettings) {
@@ -68,7 +71,13 @@ fun HomeScreen(settings: AppSettings) {
     val inboxError by ServerState.inboxError.collectAsStateWithLifecycle()
     val inboxLastPoll by ServerState.inboxLastPoll.collectAsStateWithLifecycle()
 
-    val addresses = remember(running, settings.port) { Network.ipv4Addresses() }
+    val addresses by produceState(
+        initialValue = Network.cachedIpv4Addresses(),
+        running,
+        settings.port
+    ) {
+        value = withContext(Dispatchers.IO) { Network.ipv4Addresses() }
+    }
     val port = if (running) activePort else settings.port
     val localEndpoints = addresses.map { Network.endpointUrl(it, port, settings.endpoint) }
     val customUrl = settings.publicUrl.trim().ifBlank { null }
