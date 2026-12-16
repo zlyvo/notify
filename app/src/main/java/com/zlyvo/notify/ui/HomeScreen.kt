@@ -63,8 +63,9 @@ fun HomeScreen(settings: AppSettings) {
 
     val addresses = remember(running, settings.port) { Network.ipv4Addresses() }
     val port = if (running) activePort else settings.port
-    val endpoints = addresses.map { Network.endpointUrl(it, port, settings.endpoint) }
-    val primaryUrl = endpoints.firstOrNull()
+    val localEndpoints = addresses.map { Network.endpointUrl(it, port, settings.endpoint) }
+    val customUrl = settings.publicUrl.trim().ifBlank { null }
+    val primaryUrl = customUrl ?: localEndpoints.firstOrNull()
 
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -177,35 +178,30 @@ fun HomeScreen(settings: AppSettings) {
         }
 
         Panel("Endpoint") {
-            if (endpoints.isEmpty()) {
+            if (customUrl == null && localEndpoints.isEmpty()) {
                 Text(
-                    text = "Tidak ada alamat LAN. Hubungkan perangkat ke Wi-Fi yang sama dengan pengirim webhook.",
+                    text = "Tidak ada alamat LAN. Hubungkan perangkat ke Wi-Fi yang sama dengan pengirim webhook, atau isi Custom URL publik di Settings.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                endpoints.forEach { url ->
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = url,
-                                fontFamily = FontFamily.Monospace,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(onClick = { copyText(context, "Endpoint", url) }) {
-                                Text("Copy")
-                            }
-                        }
+                if (customUrl != null) {
+                    Text(
+                        text = "Custom / public URL",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    EndpointRow(customUrl)
+                }
+                if (localEndpoints.isNotEmpty()) {
+                    if (customUrl != null) {
+                        Text(
+                            text = "Local URL",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
+                    localEndpoints.forEach { url -> EndpointRow(url) }
                 }
                 if (settings.token.isNotBlank()) {
                     Text(
@@ -288,6 +284,32 @@ fun HomeScreen(settings: AppSettings) {
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EndpointRow(url: String) {
+    val context = LocalContext.current
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(10.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = url,
+                fontFamily = FontFamily.Monospace,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = { copyText(context, "Endpoint", url) }) {
+                Text("Copy")
             }
         }
     }

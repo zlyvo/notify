@@ -114,12 +114,23 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 value = settings.path,
                 onValueChange = { raw ->
                     val prefixed = if (raw.startsWith("/")) raw else "/$raw"
-                    if (prefixed.matches(Regex("^/[A-Za-z0-9_\\-/]*$"))) {
+                    if (prefixed.matches(Regex("^/[A-Za-z0-9_./~-]*$"))) {
                         repo.update { it.copy(path = prefixed) }
                     }
                 },
-                label = { Text("Webhook path") },
-                supportingText = { Text("Contoh: /webhook") },
+                label = { Text("Custom path") },
+                supportingText = { Text("Bebas, contoh: /webhook atau /api/v1/hooks/abc") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = settings.publicUrl,
+                onValueChange = { value -> repo.update { it.copy(publicUrl = value.trim()) } },
+                label = { Text("Custom URL publik (opsional)") },
+                supportingText = {
+                    Text("Untuk tunnel/reverse proxy, mis. https://notify.domain.com/webhook. Dipakai untuk share & contoh curl.")
+                },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -378,7 +389,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             val address = remember { Network.primaryAddress() }
-            val endpoint = if (address != null) {
+            val customUrl = settings.publicUrl.trim().ifBlank { null }
+            val endpoint = customUrl ?: if (address != null) {
                 Network.endpointUrl(address, settings.port, settings.endpoint)
             } else {
                 "http://<ip-perangkat>:${settings.port}${settings.endpoint}"

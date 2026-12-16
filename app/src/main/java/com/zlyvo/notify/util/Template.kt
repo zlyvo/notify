@@ -6,7 +6,8 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 object Template {
-    private val PLACEHOLDER = Regex("\\{\\{\\s*([^{}]+?)\\s*}}")
+    // Closing braces must be escaped: Android's ICU regex engine rejects a bare `}`.
+    private val PLACEHOLDER = Regex("\\{\\{\\s*([^{}]+?)\\s*\\}\\}")
 
     private class Context(
         val json: JSONObject?,
@@ -28,16 +29,20 @@ object Template {
         }.getOrDefault(payload)
     }
 
-    fun renderTitle(template: String, payload: String, source: String): String {
+    fun renderTitle(template: String, payload: String, source: String): String = runCatching {
         val ctx = buildContext(payload, source)
         val effective = template.ifBlank { "{{title}}" }
-        return render(effective, ctx).trim().ifBlank { ctx.title }.take(200)
+        render(effective, ctx).trim().ifBlank { ctx.title }.take(200)
+    }.getOrElse {
+        payload.lineSequence().firstOrNull()?.take(200)?.ifBlank { null } ?: "Webhook received"
     }
 
-    fun renderBody(template: String, payload: String, source: String): String {
+    fun renderBody(template: String, payload: String, source: String): String = runCatching {
         val ctx = buildContext(payload, source)
         val effective = template.ifBlank { "{{message}}" }
-        return render(effective, ctx).trim().ifBlank { ctx.message }.take(4000)
+        render(effective, ctx).trim().ifBlank { ctx.message }.take(4000)
+    }.getOrElse {
+        payload.take(4000).ifBlank { "Empty payload" }
     }
 
     private fun buildContext(payload: String, source: String): Context {

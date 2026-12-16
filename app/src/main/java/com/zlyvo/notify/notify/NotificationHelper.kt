@@ -125,8 +125,7 @@ object NotificationHelper {
             val importance = when (settings.importance.coerceIn(2, 5)) {
                 2 -> NotificationManager.IMPORTANCE_LOW
                 3 -> NotificationManager.IMPORTANCE_DEFAULT
-                4 -> NotificationManager.IMPORTANCE_HIGH
-                else -> NotificationManager.IMPORTANCE_MAX
+                else -> NotificationManager.IMPORTANCE_HIGH
             }
             val channel = NotificationChannel(id, "Webhook alerts", importance).apply {
                 description = "Notifications for incoming webhook payloads"

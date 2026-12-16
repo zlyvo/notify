@@ -10,6 +10,7 @@ data class AppSettings(
     val serverEnabled: Boolean = false,
     val port: Int = 8080,
     val path: String = "/webhook",
+    val publicUrl: String = "",
     val token: String = "",
     val autoStart: Boolean = false,
     val preset: String = "default",
@@ -31,6 +32,7 @@ data class AppSettings(
         put("serverEnabled", serverEnabled)
         put("port", port)
         put("path", path)
+        put("publicUrl", publicUrl)
         put("token", token)
         put("autoStart", autoStart)
         put("preset", preset)
@@ -56,6 +58,7 @@ data class AppSettings(
                     serverEnabled = o.optBoolean("serverEnabled", d.serverEnabled),
                     port = o.optInt("port", d.port),
                     path = o.optString("path", d.path),
+                    publicUrl = o.optString("publicUrl", d.publicUrl),
                     token = o.optString("token", d.token),
                     autoStart = o.optBoolean("autoStart", d.autoStart),
                     preset = o.optString("preset", d.preset),

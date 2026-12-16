@@ -5,6 +5,7 @@ Aplikasi Android native (Kotlin + Jetpack Compose) untuk menerima **webhook** da
 ## Fitur
 
 - **Webhook receiver lokal** — HTTP server (foreground service) di port yang bisa diatur (default `8080`, path `/webhook`), bound ke `0.0.0.0` sehingga bisa diakses dari perangkat lain di jaringan yang sama.
+- **Custom URL** — path bebas (mis. `/api/v1/hooks/abc`), port bebas, dan field **Custom URL publik** untuk URL tunnel/reverse proxy (mis. `https://notify.domain.com/webhook`) yang dipakai saat share endpoint dan contoh curl.
 - **CORS siap pakai** — `OPTIONS` preflight dan header `Access-Control-Allow-Origin: *`, jadi bisa dipanggil langsung dari `fetch()` di web.
 - **Endpoint**:
   - `POST /webhook` (atau `/`) — menerima JSON, form-urlencoded, atau teks biasa.
@@ -91,6 +92,7 @@ base64 -w0 release.keystore > keystore.b64
 3. Salin endpoint (`http://<ip>:8080/webhook`) atau bagikan.
 4. Uji dengan tombol **Send test notification** atau kirim curl/`fetch` dari perangkat lain.
 5. Atur tampilan notifikasi di tab **Settings** → bagian **Notification** (preset, template, warna, ikon, importance).
+6. Untuk URL custom: ubah **Custom path** dan/atau isi **Custom URL publik** di bagian **Server** pada tab Settings.
 6. Matikan battery optimization agar service tidak dimatikan sistem. Opsional aktifkan **Start otomatis saat boot**.
 
 APK debug yang sudah ter-build juga tersedia di `notify-debug.apk` (tidak di-commit ke git).
