@@ -1,0 +1,104 @@
+package com.zlyvo.notify.data
+
+import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONObject
+
+data class AppSettings(
+    val serverEnabled: Boolean = false,
+    val port: Int = 8080,
+    val path: String = "/webhook",
+    val token: String = "",
+    val autoStart: Boolean = false,
+    val preset: String = "default",
+    val titleTemplate: String = "{{title}}",
+    val bodyTemplate: String = "{{message}}",
+    val importance: Int = 4,
+    val sound: Boolean = true,
+    val vibrate: Boolean = true,
+    val ledColor: String = "#3B82F6",
+    val icon: String = "bell",
+    val showRaw: Boolean = false,
+    val themeMode: String = "system",
+    val accent: String = "blue"
+) {
+    val endpoint: String
+        get() = if (path.startsWith("/")) path else "/$path"
+
+    fun toJson(): String = JSONObject().apply {
+        put("serverEnabled", serverEnabled)
+        put("port", port)
+        put("path", path)
+        put("token", token)
+        put("autoStart", autoStart)
+        put("preset", preset)
+        put("titleTemplate", titleTemplate)
+        put("bodyTemplate", bodyTemplate)
+        put("importance", importance)
+        put("sound", sound)
+        put("vibrate", vibrate)
+        put("ledColor", ledColor)
+        put("icon", icon)
+        put("showRaw", showRaw)
+        put("themeMode", themeMode)
+        put("accent", accent)
+    }.toString()
+
+    companion object {
+        fun fromJson(raw: String?): AppSettings {
+            if (raw.isNullOrBlank()) return AppSettings()
+            return runCatching {
+                val o = JSONObject(raw)
+                val d = AppSettings()
+                AppSettings(
+                    serverEnabled = o.optBoolean("serverEnabled", d.serverEnabled),
+                    port = o.optInt("port", d.port),
+                    path = o.optString("path", d.path),
+                    token = o.optString("token", d.token),
+                    autoStart = o.optBoolean("autoStart", d.autoStart),
+                    preset = o.optString("preset", d.preset),
+                    titleTemplate = o.optString("titleTemplate", d.titleTemplate),
+                    bodyTemplate = o.optString("bodyTemplate", d.bodyTemplate),
+                    importance = o.optInt("importance", d.importance),
+                    sound = o.optBoolean("sound", d.sound),
+                    vibrate = o.optBoolean("vibrate", d.vibrate),
+                    ledColor = o.optString("ledColor", d.ledColor),
+                    icon = o.optString("icon", d.icon),
+                    showRaw = o.optBoolean("showRaw", d.showRaw),
+                    themeMode = o.optString("themeMode", d.themeMode),
+                    accent = o.optString("accent", d.accent)
+                )
+            }.getOrDefault(AppSettings())
+        }
+    }
+}
+
+class SettingsRepository private constructor(context: Context) {
+    private val prefs = context.getSharedPreferences("notify_settings", Context.MODE_PRIVATE)
+    private val _settings = MutableStateFlow(load())
+    val settings: StateFlow<AppSettings> = _settings.asStateFlow()
+
+    private fun load(): AppSettings = AppSettings.fromJson(prefs.getString(KEY, null))
+
+    fun update(transform: (AppSettings) -> AppSettings): AppSettings {
+        val current = _settings.value
+        val next = transform(current)
+        if (next == current) return current
+        prefs.edit().putString(KEY, next.toJson()).apply()
+        _settings.value = next
+        return next
+    }
+
+    companion object {
+        @Volatile
+        private var instance: SettingsRepository? = null
+        private const val KEY = "settings_v1"
+
+        fun get(context: Context): SettingsRepository =
+            instance ?: synchronized(this) {
+                instance ?: SettingsRepository(context.applicationContext).also { instance = it }
+            }
+    }
+}
