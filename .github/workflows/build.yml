@@ -30,7 +30,7 @@ jobs:
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0"'
       - name: Test, lint and build APKs
         run: bash gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleRelease
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: notify-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
@@ -40,6 +40,7 @@ jobs:
         id: package
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         env:
+          GH_TOKEN: ${{ github.token }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -53,22 +54,28 @@ jobs:
             echo "::error::Tag must match v$version"
             exit 1
           fi
-          if [[ -z "$KEYSTORE_BASE64" ]]; then
-            echo "::warning::Signing key missing. Only the debug artifact is available."
-            exit 0
-          fi
-          : "${KEYSTORE_PASSWORD:?}" "${KEY_ALIAS:?}" "${KEY_PASSWORD:?}"
-          keystore=$(mktemp)
-          trap 'rm -f "$keystore"' EXIT
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
-          signer="$ANDROID_HOME/build-tools/34.0.0/apksigner"
           apk="Notify-v$version.apk"
-          "$signer" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
-            --out "$apk" "$dir/app-release-unsigned.apk"
-          "$signer" verify --verbose --print-certs "$apk"
+          code=$(jq -er '.elements[0].versionCode' "$dir/output-metadata.json")
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            : "${KEYSTORE_PASSWORD:?}" "${KEY_ALIAS:?}" "${KEY_PASSWORD:?}"
+            keystore=$(mktemp)
+            trap 'rm -f "$keystore"' EXIT
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+            "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+              --out "$apk" "$dir/app-release-unsigned.apk"
+          else
+            # Offline signing option. Only fetch the APK, never execute code from this branch.
+            ref="signed-apks/v$version"
+            if ! gh api "repos/$GITHUB_REPOSITORY/contents/$apk?ref=$ref" \
+              -H 'Accept: application/vnd.github.raw+json' > "$apk"; then
+              echo "::warning::No signing key or offline APK. Testing debug only."
+              exit 0
+            fi
+          fi
+          bash .github/scripts/verify-apk.sh "$apk" "$version" "$code"
           echo "signed=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: steps.package.outputs.signed == 'true'
         with:
           name: notify-release
@@ -76,8 +83,41 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  release:
+  device:
+    name: Install and launch on API ${{ matrix.api }}
     needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 33]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: ${{ needs.build.outputs.signed == 'true' && 'notify-release' || 'notify-debug-apk' }}
+          path: candidate
+      - name: Enable KVM
+        run: sudo chown "$USER" /dev/kvm
+      - name: Install APK and check Home and Settings
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: bash .github/scripts/check-install.sh candidate/*.apk
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Android-preview-${{ matrix.api }}
+          path: preview/
+          retention-days: 7
+
+  release:
+    needs: [build, device]
     if: needs.build.outputs.signed == 'true'
     runs-on: ubuntu-latest
     permissions:

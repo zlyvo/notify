@@ -59,7 +59,7 @@ Use JDK 17, Android SDK 35 and Build Tools 34.0.0.
 bash gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 ```
 
-[GitHub Actions](https://github.com/zlyvo/notify/actions/workflows/build.yml) runs tests, lint and builds on pull requests and pushes to `main`. Download the debug APK from the workflow artifacts for testing.
+[GitHub Actions](https://github.com/zlyvo/notify/actions/workflows/build.yml) runs tests, lint and builds on pull requests and pushes to `main`. The workflow installs the signed APK on Android 8.0 (API 26) and Android 13 (API 33) emulators, launches Notify and checks Home and Settings. Pull requests and builds without a signed APK test the debug build. The Android-preview artifacts include screenshots and UI dumps. API 33 also checks dark mode.
 
 For a new release, increment both `versionCode` and `versionName` in [app/build.gradle.kts](app/build.gradle.kts). Configure these private Actions secrets using the same signing key for every update.
 
@@ -70,6 +70,6 @@ For a new release, increment both `versionCode` and `versionName` in [app/build.
 | `KEY_ALIAS` | Signing key alias |
 | `KEY_PASSWORD` | Signing key password |
 
-A successful push to `main` signs and verifies the APK, then creates a release tagged `v<versionName>` with a SHA-256 checksum. Existing releases are skipped. You can also run the workflow manually on `main` or push a matching version tag. Without a keystore, only the debug artifact is available. Never commit signing material.
+After both emulators pass, a signed build on `main` creates a release tagged `v<versionName>` with a SHA-256 checksum. Existing releases are skipped. You can also run the workflow manually on `main` or push a matching version tag. For offline signing, place only the signed `Notify-v<versionName>.apk` at the root of branch `signed-apks/v<versionName>` before pushing to `main`. When the keystore secret is absent, the workflow checks that file’s signature, certificate, package and version before emulator testing. Without either signing option, publishing is skipped. Never commit signing material.
 
 Design and navigation adapted from [WA Bot Engine](https://github.com/zlyvo/wa-bot-engine) under the [MIT license](docs/WA-Bot-Engine-LICENSE). Plus Jakarta Sans is bundled under the [SIL Open Font License](app/src/main/assets/plusjakartasans-OFL.txt).
