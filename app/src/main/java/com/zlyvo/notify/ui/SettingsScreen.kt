@@ -19,11 +19,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,8 +41,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -88,9 +88,10 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item { Text(t.tabSettings, style = MaterialTheme.typography.headlineMedium) }
         item {
         Panel(t.server) {
             OutlinedTextField(
@@ -152,7 +153,6 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 onCheckedChange = { value -> repo.update { it.copy(autoStart = value) } }
             )
             OutlinedButton(
-                shape = RoundedCornerShape(6.dp),
                 onClick = {
                     val powerManager = context.getSystemService(PowerManager::class.java)
                     val ignoring = powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
@@ -388,7 +388,6 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             }
 
             OutlinedButton(
-                shape = RoundedCornerShape(6.dp),
                 onClick = {
                     runCatching {
                         context.startActivity(
@@ -458,6 +457,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                             .size(34.dp)
                             .clip(CircleShape)
                             .background(option.color)
+                            .semantics { contentDescription = option.label }
                             .border(
                                 width = if (selected) 2.dp else 1.dp,
                                 color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
@@ -495,8 +495,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Text(
                     text = endpoint,
@@ -536,6 +536,7 @@ private fun ColorSwatches(selectedHex: String, onSelect: (String) -> Unit) {
                     .size(34.dp)
                     .clip(CircleShape)
                     .background(option.color)
+                    .semantics { contentDescription = option.label }
                     .border(
                         width = if (selected) 2.dp else 1.dp,
                         color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
@@ -572,9 +573,9 @@ private fun SwitchRow(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                checkedBorderColor = MaterialTheme.colorScheme.primary,
+                checkedThumbColor = MaterialTheme.colorScheme.onTertiary,
+                checkedTrackColor = MaterialTheme.colorScheme.tertiary,
+                checkedBorderColor = MaterialTheme.colorScheme.tertiary,
                 uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 uncheckedTrackColor = MaterialTheme.colorScheme.background,
                 uncheckedBorderColor = MaterialTheme.colorScheme.outline

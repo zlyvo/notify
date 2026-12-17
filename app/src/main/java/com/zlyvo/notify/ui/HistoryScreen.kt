@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Card
@@ -48,9 +47,19 @@ fun HistoryScreen() {
     val context = LocalContext.current
     val store = remember { HistoryStore.get(context) }
     val items by store.items.collectAsStateWithLifecycle()
-    var expandedId by remember { mutableStateOf<Long?>(null) }
     val t = LocalStrings.current
 
+    Column(Modifier.fillMaxSize()) {
+        Text(t.tabHistory, Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            style = MaterialTheme.typography.headlineMedium)
+        HistoryList(items, store)
+    }
+}
+
+@Composable
+private fun HistoryList(items: List<HistoryItem>, store: HistoryStore) {
+    val t = LocalStrings.current
+    var expandedId by remember { mutableStateOf<Long?>(null) }
     if (items.isEmpty()) {
         Box(
             modifier = Modifier
@@ -86,7 +95,7 @@ fun HistoryScreen() {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -96,11 +105,11 @@ fun HistoryScreen() {
                     modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = { store.clear() }) {
-                    Text(t.clearAll)
+                    Text(t.clearAll, color = MaterialTheme.colorScheme.error)
                 }
             }
             LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(items, key = { it.id }) { item ->
@@ -134,19 +143,18 @@ private fun HistoryCard(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle),
-        shape = RoundedCornerShape(10.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
@@ -186,8 +194,8 @@ private fun HistoryCard(
             if (expanded) {
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceVariant,
-                    shape = RoundedCornerShape(6.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                    shape = MaterialTheme.shapes.small,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Text(
                         text = Template.pretty(item.payload),

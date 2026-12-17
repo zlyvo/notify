@@ -28,7 +28,7 @@ data class AppSettings(
     val icon: String = "bell",
     val showRaw: Boolean = false,
     val themeMode: String = "system",
-    val accent: String = "mono",
+    val accent: String = "lime",
     val language: String = "en"
 ) {
     val endpoint: String

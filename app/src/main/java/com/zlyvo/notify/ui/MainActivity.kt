@@ -5,29 +5,21 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.animation.*
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -35,16 +27,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zlyvo.notify.R
 import com.zlyvo.notify.data.SettingsRepository
 import com.zlyvo.notify.server.ServerState
 import com.zlyvo.notify.server.WebhookService
@@ -58,9 +56,7 @@ class MainActivity : ComponentActivity() {
             val settings by repo.settings.collectAsStateWithLifecycle()
             CompositionLocalProvider(LocalStrings provides stringsFor(settings.language)) {
                 NotifyTheme(settings.themeMode, settings.accent) {
-                    AppBackground {
-                        NotifyApp(repo)
-                    }
+                    NotifyApp(repo)
                 }
             }
         }
@@ -73,13 +69,6 @@ private enum class Tab {
     Settings
 }
 
-private fun Tab.icon(): ImageVector = when (this) {
-    Tab.Home -> Icons.Default.Home
-    Tab.History -> Icons.Default.List
-    Tab.Settings -> Icons.Default.Settings
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotifyApp(repo: SettingsRepository) {
     val context = LocalContext.current
@@ -113,73 +102,74 @@ fun NotifyApp(repo: SettingsRepository) {
         }
     }
 
+    val state = rememberSaveableStateHolder()
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    BackHandler(current != Tab.Home) { tab = Tab.Home.name }
     Scaffold(
-        containerColor = Color.Transparent,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Notify",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Text(
-                            text = (if (running) t.serverActive else t.serverStopped).uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (running) MaterialTheme.colorScheme.onBackground
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            letterSpacing = 1.4.sp
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        },
+        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            Column {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 0.dp
-                ) {
-                    Tab.entries.forEach { item ->
-                        val label = when (item) {
-                            Tab.Home -> t.tabHome
-                            Tab.History -> t.tabHistory
-                            Tab.Settings -> t.tabSettings
-                        }
-                        NavigationBarItem(
-                            selected = current == item,
-                            onClick = { tab = item.name },
-                            icon = { Icon(item.icon(), contentDescription = label) },
-                            label = { Text(label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                indicatorColor = MaterialTheme.colorScheme.primary,
-                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        )
-                    }
+            if (!keyboard) {
+                TabBar(listOf(t.tabHome, t.tabHistory, t.tabSettings), current.ordinal) {
+                    tab = Tab.entries[it].name
                 }
             }
         }
     ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            when (current) {
-                Tab.Home -> HomeScreen(settings)
-                Tab.History -> HistoryScreen()
-                Tab.Settings -> SettingsScreen(settings, repo)
+        AnimatedContent(
+            targetState = current,
+            modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+            transitionSpec = {
+                val direction = if (targetState > initialState) 1 else -1
+                slideInHorizontally(tween(300)) { it * direction } togetherWith
+                    slideOutHorizontally(tween(300)) { -it * direction }
+            },
+            label = "page"
+        ) { page ->
+            state.SaveableStateProvider(page.name) {
+                when (page) {
+                    Tab.Home -> HomeScreen(settings)
+                    Tab.History -> HistoryScreen()
+                    Tab.Settings -> SettingsScreen(settings, repo)
+                }
+            }
+        }
+    }
+}
+
+val Coal = Color(0xFF19191B)
+
+@Composable
+private fun Glyph(id: Int, size: Int = 20, color: Color = LocalContentColor.current) {
+    Icon(painterResource(id), null, Modifier.size(size.dp), tint = color)
+}
+
+@Composable
+private fun TabBar(tabs: List<String>, current: Int, select: (Int) -> Unit) {
+    val palette = MaterialTheme.colorScheme
+    val icons = listOf(R.drawable.line_home, R.drawable.line_logs, R.drawable.line_settings)
+    Column {
+        HorizontalDivider(color = palette.outlineVariant)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val slot = maxWidth / tabs.size
+            val position by animateDpAsState(slot * (current + .5f) - 15.dp, tween(300), label = "tab")
+            Box(Modifier.offset { IntOffset(position.roundToPx(), 0) }.size(30.dp, 4.dp).background(if (palette.tertiary == palette.background) palette.primary else palette.tertiary, CircleShape))
+            Row(Modifier.fillMaxWidth().selectableGroup().padding(top = 6.dp, bottom = 4.dp)) {
+                tabs.forEachIndexed { index, label ->
+                    val active = current == index
+                    val tint = if (active) palette.onSurface else palette.onSurfaceVariant
+                    Column(Modifier.weight(1f).selectable(active,
+                        interactionSource = remember { MutableInteractionSource() }, indication = null,
+                        role = Role.Tab) { if (!active) select(index) }.padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                            Glyph(icons[index], if (active) 23 else 20, tint)
+                        }
+                        Text(label, style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.Bold else null,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, color = tint)
+                    }
+                }
             }
         }
     }

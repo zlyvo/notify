@@ -1,133 +1,75 @@
-# Notify
+<p align="center">
+  <img src="docs/logo.svg" width="96" height="96" alt="Notify logo">
+</p>
 
-Aplikasi Android native (Kotlin + Jetpack Compose) untuk menerima **webhook** dan menampilkannya sebagai notifikasi. Di dalamnya ada HTTP server lokal, pengaturan endpoint, token, template notifikasi, preset tema, riwayat, dan build APK otomatis lewat GitHub Actions.
+<h1 align="center">Notify</h1>
 
-## Fitur
+<p align="center">Turn webhooks into notifications on Android 8.0 and later.</p>
 
-- **Webhook receiver lokal** — HTTP server (foreground service) di port yang bisa diatur (default `8080`, path `/webhook`), bound ke `0.0.0.0` sehingga bisa diakses dari perangkat lain di jaringan yang sama.
-- **Custom URL** — path bebas (mis. `/api/v1/hooks/abc`), port bebas, dan field **Custom URL publik** untuk URL tunnel/reverse proxy (mis. `https://notify.domain.com/webhook`) yang dipakai saat share endpoint dan contoh curl.
-- **CORS siap pakai** — `OPTIONS` preflight dan header `Access-Control-Allow-Origin: *`, jadi bisa dipanggil langsung dari `fetch()` di web.
-- **Endpoint**:
-  - `POST /webhook` (atau `/`) — menerima JSON, form-urlencoded, atau teks biasa.
-  - `GET /health` — health check.
-- **Token opsional** — validasi lewat header `X-Webhook-Token`, `Authorization: Bearer <token>`, atau query `?token=`.
-- **Notifikasi custom**:
-  - Preset: Default, Chat, Urgent, Silent, Minimal.
-  - Template `title` dan `body` dengan placeholder: `{{title}}`, `{{message}}`, `{{body}}`, `{{json}}`, `{{raw}}`, `{{source}}`, `{{time}}`, dan field JSON apa pun misalnya `{{order.id}}`.
-  - Importance, sound, vibration, warna notifikasi/LED, pilihan ikon.
-  - Opsi menampilkan raw JSON di notifikasi yang diperluas.
-- **Riwayat** — 200 notifikasi terakhir tersimpan, bisa lihat payload, copy, hapus.
-- **Tema aplikasi** — desain monochrome gelap/terang mengikuti [codespace.cv](https://codespace.cv) (dotted grid background, card bergaris tipis, font **Space Grotesk** untuk body dan **Stack Sans Notch** untuk judul/label), plus pilihan warna aksen.
-- **Berjalan di background** — foreground service + wake lock + Wi-Fi lock, opsional auto-start saat boot dan panduan menonaktifkan battery optimization.
-- **Inbox / polling (opsional)** — polling event dari server webhook publik (mis. secure-signed `https://codespace.cv/api/inbox`) sehingga tidak perlu tunnel. Event diambil berkala, ditampilkan sebagai notifikasi, lalu di-ack otomatis.
-- **Dua bahasa** — English (default) dan Bahasa Indonesia, bisa diganti di Settings → Appearance → Language.
-- **Test notification** langsung dari aplikasi.
+Notify runs a small HTTP server on your phone. Send a request from another device on the same network or connect a compatible inbox to receive events over the internet. Customize the title, message, sound and icon for incoming notifications.
 
-## Cara kerja (penting)
+## Getting started
 
-Aplikasi ini **adalah server webhook** yang berjalan di HP. Jadi web pengirim harus bisa menjangkau HP:
+1. Install the signed APK from [Releases](https://github.com/zlyvo/notify/releases/latest). Allow notifications when Android asks.
+2. Open **Settings → Server** and set a token. Keep the default port and path for the example below.
+3. Turn on **Server** in **Home**. Tap **Send test notification** to check notification permissions.
+4. Copy the local address under **Endpoint**. From another device on the same trusted Wi-Fi network, replace the example address and token below and run the command.
+5. Open **History** and tap the new entry to inspect its payload.
 
-1. **Jaringan yang sama (LAN/Wi-Fi)** — kirim request ke `http://<ip-hp>:8080/webhook` (URL ditampilkan di halaman Home).
-2. **Dari internet** — karena HP tidak punya IP publik, gunakan tunnel yang meneruskan ke port HP, misalnya Cloudflare Tunnel (`cloudflared tunnel --url http://localhost:8080`) atau ngrok. Arahkan URL webhook publik ke tunnel tersebut.
-
-Contoh request dari web / curl:
-
-```bash
-curl -X POST "http://192.168.1.10:8080/webhook" \
-  -H "Content-Type: application/json" \
-  -d '{"title":"Order baru","message":"Pesanan #123","amount":50000}'
+```sh
+curl 'http://192.168.1.10:8080/webhook' \
+  -H 'Content-Type: application/json' \
+  -H 'X-Webhook-Token: replace-with-your-token' \
+  -d '{"title":"Order received","message":"Ready to pack","order":{"id":123}}'
 ```
 
-Jika token diisi, tambahkan header `X-Webhook-Token: <token>`.
+English is the default. To switch to Indonesian, open **Settings → Appearance → Language**. You can also choose a theme and accent color there.
 
-Dari browser:
+## Webhook endpoints
 
-```js
-fetch("http://192.168.1.10:8080/webhook", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ title: "Hello", message: "From the web" })
-});
-```
-
-Field `title`/`message` (juga `subject`, `name`, `body`, `text`, dll.) dipakai otomatis. Field lain bisa diakses lewat template, mis. title template `Order {{order.id}}`.
-
-## Mode inbox / polling (tanpa tunnel)
-
-Jika memakai router webhook publik seperti `secure-signed` (`POST https://codespace.cv/api/webhook`), event disimpan di D1 dan aplikasi mengambilnya sendiri:
-
-1. Di **Settings → Inbox (polling)**, aktifkan **Aktifkan polling inbox**.
-2. Isi **Inbox URL / base URL** dengan `https://codespace.cv` (otomatis memakai `/api/inbox` dan `/api/inbox/ack`).
-3. Isi **Inbox token** dengan nilai `WEBHOOK_INBOX_TOKEN` di `wrangler.toml` server.
-4. Atur **Route** (default `default`) dan interval polling (default 5 detik).
-5. Pastikan tombol server di Home berstatus **Running**.
-
-Alur: web → `POST https://codespace.cv/api/webhook` → tersimpan di D1 → app polling `GET /api/inbox` → notifikasi tampil → `POST /api/inbox/ack`. URL webhook publik yang dipakai pengirim ditampilkan di Home.
-
-## Build APK di GitHub Actions (tanpa Android Studio)
-
-Workflow ada di `.github/workflows/build.yml`.
-
-1. Push project ke repo GitHub (branch `main`).
-2. Buka tab **Actions** → workflow **Build APK** → tunggu selesai.
-3. Download APK dari bagian **Artifacts** → `notify-debug-apk` (`app-debug.apk`), lalu install di HP (izinkan "Install unknown apps").
-
-### Release otomatis (opsional)
-
-Buat tag yang diawali `v`, misalnya:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-Workflow akan membuat **GitHub Release** berisi APK. Tanpa signing key, APK release memakai build debug. Untuk APK release bertanda tangan sendiri, tambahkan secrets berikut di **Settings → Secrets and variables → Actions**:
-
-| Secret | Isi |
+| Request | Behavior |
 | --- | --- |
-| `KEYSTORE_BASE64` | hasil `base64 -w0 release.keystore` |
-| `KEYSTORE_PASSWORD` | password keystore |
-| `KEY_ALIAS` | alias key |
-| `KEY_PASSWORD` | password key |
+| `POST /webhook` | Accepts JSON, form data or plain text up to 1 MiB. Change the path in Settings. |
+| `POST /` | Accepts the same payload and requires the same token. |
+| `GET /health` or `GET /healthz` | Returns the listening port and configured path. |
+| `OPTIONS` | Handles CORS preflight requests. |
 
-Buat keystore dengan `keytool` (ada di JDK):
+Use `X-Webhook-Token` or `Authorization: Bearer <token>` for authenticated requests. Query tokens are supported but URLs may appear in logs. Send a known content length. Chunked uploads are unsupported.
 
-```bash
-keytool -genkey -v -keystore release.keystore -alias notify \
-  -keyalg RSA -keysize 2048 -validity 10000
-base64 -w0 release.keystore > keystore.b64
+## Notification templates
+
+In **Settings**, choose a preset or customize the title and body. With the sample request above, `Order #{{order.id}}` becomes **Order #123**. Use `{{title}}`, `{{message}}`, `{{source}}` or `{{time}}` for common fields. Use `{{raw}}` or `{{json}}` only if the entire payload can appear in a notification.
+
+## Internet delivery
+
+- **Tunnel** — Forward an HTTPS tunnel or reverse proxy to the phone’s local server. Enter its public URL in Settings to use it for sharing and sample requests. Entering a URL alone creates no tunnel.
+- **Inbox** — In **Settings → Inbox (polling)**, enable polling and enter your compatible server’s HTTPS base URL, inbox token and route. The default route is `default` and the interval is five seconds. Keep **Server** running. Send events to the server’s `/api/webhook`. Notify polls `GET /api/inbox` and acknowledges events with `POST /api/inbox/ack`.
+
+## Privacy and storage
+
+The local server listens on all network interfaces. Without a token, anyone who can reach it can post notifications. Local HTTP traffic is unencrypted. Use a trusted network and protect public access with HTTPS. Check the sample request before sharing screenshots or clipboard contents because it can include your token.
+
+Notify stores settings and up to 200 history entries, including payloads, in app preferences. Use **History → Clear all** to remove entries. An inbox provider also receives and stores events sent to it.
+
+## Build and release
+
+Use JDK 17, Android SDK 35 and Build Tools 34.0.0.
+
+```sh
+bash gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 ```
 
-## Usage di aplikasi
+[GitHub Actions](https://github.com/zlyvo/notify/actions/workflows/build.yml) runs tests, lint and builds on pull requests and pushes to `main`. Download the debug APK from the workflow artifacts for testing.
 
-1. Buka aplikasi → izinkan notifikasi.
-2. Halaman **Home** → aktifkan switch **Server**.
-3. Salin endpoint (`http://<ip>:8080/webhook`) atau bagikan.
-4. Uji dengan tombol **Send test notification** atau kirim curl/`fetch` dari perangkat lain.
-5. Atur tampilan notifikasi di tab **Settings** → bagian **Notification** (preset, template, warna, ikon, importance).
-6. Untuk URL custom: ubah **Custom path** dan/atau isi **Custom URL publik** di bagian **Server** pada tab Settings.
-6. Matikan battery optimization agar service tidak dimatikan sistem. Opsional aktifkan **Start otomatis saat boot**.
+For a new release, increment both `versionCode` and `versionName` in [app/build.gradle.kts](app/build.gradle.kts). Configure these private Actions secrets using the same signing key for every update.
 
-APK debug yang sudah ter-build juga tersedia di `notify-debug.apk` (tidak di-commit ke git).
+| Secret | Value |
+| --- | --- |
+| `KEYSTORE_BASE64` | Base64-encoded release keystore |
+| `KEYSTORE_PASSWORD` | Keystore password |
+| `KEY_ALIAS` | Signing key alias |
+| `KEY_PASSWORD` | Signing key password |
 
-## Struktur project
+A successful push to `main` signs and verifies the APK, then creates a release tagged `v<versionName>` with a SHA-256 checksum. Existing releases are skipped. You can also run the workflow manually on `main` or push a matching version tag. Without a keystore, only the debug artifact is available. Never commit signing material.
 
-```
-app/src/main/java/com/zlyvo/notify/
-├── data/         AppSettings, SettingsRepository, HistoryStore
-├── notify/       NotificationHelper, CopyReceiver
-├── server/       WebhookServer, WebhookService, BootReceiver, ServerState
-├── ui/           MainActivity, HomeScreen, HistoryScreen, SettingsScreen, Theme, Ui
-└── util/         Template, Network
-```
-
-Spesifikasi: Kotlin 2.0.21, AGP 8.7.3, Gradle 8.9, compileSdk 35, targetSdk 34, minSdk 26 (Android 8.0+).
-
-## Build lokal (opsional)
-
-Butuh JDK 17 dan Android SDK (platform 35, build-tools 35.0.0):
-
-```bash
-./gradlew assembleDebug
-# hasil: app/build/outputs/apk/debug/app-debug.apk
-```
+Design and navigation adapted from [WA Bot Engine](https://github.com/zlyvo/wa-bot-engine) under the [MIT license](docs/WA-Bot-Engine-LICENSE). Plus Jakarta Sans is bundled under the [SIL Open Font License](app/src/main/assets/plusjakartasans-OFL.txt).

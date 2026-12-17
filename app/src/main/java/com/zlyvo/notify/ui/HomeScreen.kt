@@ -6,7 +6,13 @@ import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,9 +25,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -32,19 +38,25 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.zlyvo.notify.R
 import com.zlyvo.notify.data.AppSettings
 import com.zlyvo.notify.data.HistoryItem
 import com.zlyvo.notify.data.HistoryStore
@@ -71,12 +83,9 @@ fun HomeScreen(settings: AppSettings) {
     val inboxError by ServerState.inboxError.collectAsStateWithLifecycle()
     val inboxLastPoll by ServerState.inboxLastPoll.collectAsStateWithLifecycle()
 
-    val addresses by produceState(
-        initialValue = Network.cachedIpv4Addresses(),
-        running,
-        settings.port
-    ) {
-        value = withContext(Dispatchers.IO) { Network.ipv4Addresses() }
+    var addresses by remember { mutableStateOf(Network.cachedIpv4Addresses()) }
+    LaunchedEffect(running, settings.port) {
+        addresses = withContext(Dispatchers.IO) { Network.ipv4Addresses() }
     }
     val port = if (running) activePort else settings.port
     val localEndpoints = addresses.map { Network.endpointUrl(it, port, settings.endpoint) }
@@ -140,36 +149,29 @@ fun HomeScreen(settings: AppSettings) {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Panel(t.server) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(12.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (running) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.outline
-                        )
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (running) t.running else t.stopped,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "${settings.endpoint} · port $port",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(painterResource(R.drawable.ic_notify_bell), null,
+                Modifier.size(38.dp).clip(CircleShape).background(Coal).padding(8.dp), tint = Color.White)
+            Text(t.appTitle, style = MaterialTheme.typography.titleLarge)
+        }
+        ServerPanel {
+            val colors = MaterialTheme.colorScheme
+            val signal = if (colors.onTertiary == Color.White) lerp(colors.tertiary, Color.White, .5f) else colors.tertiary
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(t.server, style = MaterialTheme.typography.titleLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        StatusDot(running, signal)
+                        Text(if (running) t.running else t.stopped, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Text("${settings.endpoint} · port $port", style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFDDDDDE))
                 }
                 Switch(
+                    modifier = Modifier.semantics { contentDescription = t.server },
                     checked = running,
                     onCheckedChange = { enabled ->
                         if (enabled) {
@@ -179,12 +181,11 @@ fun HomeScreen(settings: AppSettings) {
                         }
                     },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                        checkedTrackColor = MaterialTheme.colorScheme.primary,
-                        checkedBorderColor = MaterialTheme.colorScheme.primary,
-                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        uncheckedTrackColor = MaterialTheme.colorScheme.background,
-                        uncheckedBorderColor = MaterialTheme.colorScheme.outline
+                        checkedTrackColor = colors.tertiary,
+                        checkedThumbColor = colors.onTertiary,
+                        uncheckedTrackColor = Color(0xFF535359),
+                        uncheckedThumbColor = Color.White,
+                        uncheckedBorderColor = Color.Transparent
                     )
                 )
             }
@@ -192,14 +193,14 @@ fun HomeScreen(settings: AppSettings) {
                 Text(
                     text = "Error: $message",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error
+                    color = Color(0xFFFFB4AB)
                 )
             }
             if (!running) {
                 Text(
                     text = t.enableServerHint,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFFDDDDDE)
                 )
             }
             if (inboxConfigured) {
@@ -214,13 +215,13 @@ fun HomeScreen(settings: AppSettings) {
                         t.inboxWaitingService
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFFDDDDDE)
                 )
                 inboxError?.let { message ->
                     Text(
                         text = t.inboxErrorPrefix + message,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                        color = Color(0xFFFFB4AB)
                     )
                 }
             }
@@ -269,7 +270,6 @@ fun HomeScreen(settings: AppSettings) {
                 }
                 OutlinedButton(
                     onClick = { primaryUrl?.let { shareText(context, it) } },
-                    shape = RoundedCornerShape(6.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(t.shareEndpoint)
@@ -277,7 +277,6 @@ fun HomeScreen(settings: AppSettings) {
             }
             Button(
                 onClick = sendTest,
-                shape = RoundedCornerShape(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(t.sendTestNotification)
@@ -296,8 +295,8 @@ fun HomeScreen(settings: AppSettings) {
             }
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(8.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Text(
                     text = curl,
@@ -311,7 +310,6 @@ fun HomeScreen(settings: AppSettings) {
             }
             OutlinedButton(
                 onClick = { copyText(context, "curl", curl) },
-                shape = RoundedCornerShape(6.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(t.copyCurl)
@@ -356,8 +354,8 @@ private fun EndpointRow(url: String) {
     val t = LocalStrings.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier
@@ -383,8 +381,8 @@ private fun Stat(label: String, value: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
@@ -398,5 +396,32 @@ private fun Stat(label: String, value: String, modifier: Modifier = Modifier) {
                 fontWeight = FontWeight.SemiBold
             )
         }
+    }
+}
+
+@Composable
+private fun ServerPanel(content: @Composable () -> Unit) {
+    Surface(color = Coal, contentColor = Color.White, shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, Color(0xFF333336))) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun StatusDot(running: Boolean, signal: Color) {
+    if (!running) {
+        Box(Modifier.padding(4.dp).size(8.dp).background(Color(0xFFA6A6AC), CircleShape))
+        return
+    }
+    val pulse = rememberInfiniteTransition(label = "server")
+    val phase by pulse.animateFloat(
+        0f, 1f, infiniteRepeatable(tween(1500, easing = LinearEasing)), label = "pulse"
+    )
+    Canvas(Modifier.size(16.dp)) {
+        drawCircle(signal.copy(alpha = .6f * (1 - phase)), (4 + phase * 4).dp.toPx())
+        drawCircle(signal, 3.dp.toPx())
     }
 }

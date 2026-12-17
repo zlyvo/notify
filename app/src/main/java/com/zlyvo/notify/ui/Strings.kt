@@ -7,7 +7,7 @@ class AppStrings(val language: String) {
     private fun s(en: String, indo: String) = if (id) indo else en
 
     val appTitle = "Notify"
-    val tabHome = s("Home", "Home")
+    val tabHome = s("Home", "Beranda")
     val tabHistory = s("History", "Riwayat")
     val tabSettings = s("Settings", "Pengaturan")
     val serverActive = s("Server active", "Server aktif")
@@ -159,7 +159,7 @@ class AppStrings(val language: String) {
     val noWebhooksTitle = s("No webhooks yet", "Belum ada webhook masuk")
     val noWebhooksSubtitle = s(
         "Enable the server and send a request to the endpoint on the Home page.",
-        "Aktifkan server lalu kirim request ke endpoint di halaman Home."
+        "Aktifkan server lalu kirim request ke endpoint di halaman Beranda."
     )
     val clearAll = s("Clear all", "Hapus semua")
     val notNotifiedSuffix = s(" · not notified", " · tidak dinotifikasi")

@@ -8,9 +8,10 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -26,6 +27,14 @@ data class AccentOption(
 )
 
 val accentOptions = listOf(
+    AccentOption("lime", "Lime", Color(0xFFB8F45B), "#B8F45B"),
+    AccentOption("mint", "Mint", Color(0xFF6BE9BD), "#6BE9BD"),
+    AccentOption("sky", "Sky blue", Color(0xFF84D6FF), "#84D6FF"),
+    AccentOption("lavender", "Lavender", Color(0xFFC4ABFF), "#C4ABFF"),
+    AccentOption("rose", "Rose", Color(0xFFFFA6CC), "#FFA6CC"),
+    AccentOption("coral", "Coral", Color(0xFFFF9682), "#FF9682"),
+    AccentOption("peach", "Peach", Color(0xFFFFBF78), "#FFBF78"),
+    AccentOption("gold", "Gold", Color(0xFFFFDA60), "#FFDA60"),
     AccentOption("mono", "Mono", Color(0xFFFFFFFF), "#FFFFFF"),
     AccentOption("blue", "Blue", Color(0xFF3B82F6), "#3B82F6"),
     AccentOption("indigo", "Indigo", Color(0xFF6366F1), "#6366F1"),
@@ -38,140 +47,59 @@ val accentOptions = listOf(
     AccentOption("slate", "Slate", Color(0xFF64748B), "#64748B")
 )
 
-private val SpaceGrotesk = FontFamily(
-    Font(R.font.space_grotesk_regular, FontWeight.Normal),
-    Font(R.font.space_grotesk_medium, FontWeight.Medium),
-    Font(R.font.space_grotesk_semibold, FontWeight.SemiBold),
-    Font(R.font.space_grotesk_bold, FontWeight.Bold)
-)
+private val jakarta = FontFamily(
+    Font(R.font.jakarta_regular), Font(R.font.jakarta_medium, FontWeight.Medium),
+    Font(R.font.jakarta_semibold, FontWeight.SemiBold), Font(R.font.jakarta_bold, FontWeight.Bold))
 
-private val StackSansNotch = FontFamily(
-    Font(R.font.stack_sans_notch_regular, FontWeight.Normal),
-    Font(R.font.stack_sans_notch_medium, FontWeight.Medium),
-    Font(R.font.stack_sans_notch_semibold, FontWeight.SemiBold),
-    Font(R.font.stack_sans_notch_bold, FontWeight.Bold)
-)
-
-val NotifyFontFamily = SpaceGrotesk
-val NotifyDisplayFontFamily = StackSansNotch
-
-private fun notifyTypography(): Typography {
-    val base = Typography()
-    fun TextStyle.display() = copy(fontFamily = StackSansNotch, letterSpacing = 0.2.sp)
-    fun TextStyle.body() = copy(fontFamily = SpaceGrotesk)
-    fun TextStyle.label() = copy(fontFamily = StackSansNotch, fontWeight = FontWeight.SemiBold, letterSpacing = 0.3.sp)
-
-    return Typography(
-        displayLarge = base.displayLarge.display(),
-        displayMedium = base.displayMedium.display(),
-        displaySmall = base.displaySmall.display(),
-        headlineLarge = base.headlineLarge.display(),
-        headlineMedium = base.headlineMedium.display(),
-        headlineSmall = base.headlineSmall.display(),
-        titleLarge = base.titleLarge.display().copy(fontWeight = FontWeight.Bold),
-        titleMedium = base.titleMedium.display().copy(fontWeight = FontWeight.SemiBold),
-        titleSmall = base.titleSmall.display().copy(fontWeight = FontWeight.SemiBold),
-        bodyLarge = base.bodyLarge.body(),
-        bodyMedium = base.bodyMedium.body(),
-        bodySmall = base.bodySmall.body(),
-        labelLarge = base.labelLarge.label(),
-        labelMedium = base.labelMedium.body().copy(fontWeight = FontWeight.Medium),
-        labelSmall = base.labelSmall.body().copy(letterSpacing = 0.3.sp)
-    )
+private val type = Typography().let {
+    it.copy(
+        displayLarge = it.displayLarge.copy(fontFamily = jakarta),
+        displayMedium = it.displayMedium.copy(fontFamily = jakarta),
+        displaySmall = it.displaySmall.copy(fontFamily = jakarta),
+        headlineLarge = it.headlineLarge.copy(fontFamily = jakarta),
+        titleSmall = it.titleSmall.copy(fontFamily = jakarta),
+        headlineMedium = it.headlineMedium.copy(fontFamily = jakarta, fontSize = 31.sp, letterSpacing = (-1).sp, fontWeight = FontWeight.Bold),
+        headlineSmall = it.headlineSmall.copy(fontFamily = jakarta, fontWeight = FontWeight.Bold),
+        titleLarge = it.titleLarge.copy(fontFamily = jakarta, fontWeight = FontWeight.Bold),
+        titleMedium = it.titleMedium.copy(fontFamily = jakarta, fontWeight = FontWeight.SemiBold),
+        bodyLarge = it.bodyLarge.copy(fontFamily = jakarta), bodyMedium = it.bodyMedium.copy(fontFamily = jakarta),
+        bodySmall = it.bodySmall.copy(fontFamily = jakarta), labelLarge = it.labelLarge.copy(fontFamily = jakarta),
+        labelMedium = it.labelMedium.copy(fontFamily = jakarta), labelSmall = it.labelSmall.copy(fontFamily = jakarta))
 }
 
-private val NotifyShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(6.dp),
-    medium = RoundedCornerShape(8.dp),
-    large = RoundedCornerShape(10.dp),
-    extraLarge = RoundedCornerShape(14.dp)
-)
-
-fun accentColor(id: String): Color =
-    accentOptions.firstOrNull { it.id == id }?.color ?: accentOptions.first().color
-
 @Composable
-fun NotifyTheme(mode: String, accent: String, content: @Composable () -> Unit) {
-    val dark = when (mode) {
-        "light" -> false
-        "dark" -> true
-        else -> isSystemInDarkTheme()
+fun NotifyTheme(mode: String, accentId: String, content: @Composable () -> Unit) {
+    val dark = mode == "dark" || (mode != "light" && isSystemInDarkTheme())
+    val accent = accentOptions.firstOrNull { it.id == accentId }?.color ?: accentOptions.first().color
+    val view = LocalView.current
+    SideEffect {
+        val window = (view.context as? android.app.Activity)?.window
+        if (window != null) {
+            val bars = androidx.core.view.WindowCompat.getInsetsController(window, view)
+            bars.isAppearanceLightStatusBars = !dark
+            bars.isAppearanceLightNavigationBars = !dark
+        }
     }
-    val mono = accent.isBlank() || accent == "mono"
-    val primary = when {
-        mono -> if (dark) Color(0xFFFFFFFF) else Color(0xFF222222)
-        else -> accentColor(accent)
-    }
-    val onPrimary = when {
-        mono -> if (dark) Color(0xFF101010) else Color(0xFFFFFFFF)
-        else -> Color.White
-    }
-
-    val scheme = if (dark) {
-        darkColorScheme(
-            primary = primary,
-            onPrimary = onPrimary,
-            primaryContainer = primary.copy(alpha = 0.16f),
-            onPrimaryContainer = Color(0xFFFFFFFF),
-            secondary = primary,
-            onSecondary = onPrimary,
-            secondaryContainer = primary.copy(alpha = 0.16f),
-            onSecondaryContainer = if (mono) Color(0xFFFFFFFF) else primary,
-            tertiary = primary,
-            onTertiary = onPrimary,
-            background = Color(0xFF101010),
-            onBackground = Color(0xFFFFFFFF),
-            surface = Color(0xFF1C1C1E),
-            onSurface = Color(0xFFFFFFFF),
-            surfaceVariant = Color(0xFF101010),
-            onSurfaceVariant = Color(0xFF8A8A8E),
-            surfaceTint = Color.Transparent,
-            surfaceContainerLowest = Color(0xFF101010),
-            surfaceContainerLow = Color(0xFF1C1C1E),
-            surfaceContainer = Color(0xFF1C1C1E),
-            surfaceContainerHigh = Color(0xFF1C1C1E),
-            surfaceContainerHighest = Color(0xFF202022),
-            outline = Color(0xFF2D2D2F),
-            outlineVariant = Color(0xFF2D2D2F),
-            error = Color(0xFFE3828C),
-            onError = Color(0xFF101010)
-        )
-    } else {
-        lightColorScheme(
-            primary = primary,
-            onPrimary = onPrimary,
-            primaryContainer = primary.copy(alpha = 0.12f),
-            onPrimaryContainer = Color(0xFF111111),
-            secondary = primary,
-            onSecondary = onPrimary,
-            secondaryContainer = primary.copy(alpha = 0.12f),
-            onSecondaryContainer = if (mono) Color(0xFF111111) else Color(0xFF111111),
-            tertiary = primary,
-            onTertiary = onPrimary,
-            background = Color(0xFFF0F2F5),
-            onBackground = Color(0xFF212529),
-            surface = Color(0xFFFFFFFF),
-            onSurface = Color(0xFF212529),
-            surfaceVariant = Color(0xFFF0F2F5),
-            onSurfaceVariant = Color(0xFF6C757D),
-            surfaceTint = Color.Transparent,
-            surfaceContainerLowest = Color(0xFFFFFFFF),
-            surfaceContainerLow = Color(0xFFFFFFFF),
-            surfaceContainer = Color(0xFFFFFFFF),
-            surfaceContainerHigh = Color(0xFFFFFFFF),
-            surfaceContainerHighest = Color(0xFFF8F9FA),
-            outline = Color(0xFFDEE2E6),
-            outlineVariant = Color(0xFFDEE2E6),
-            error = Color(0xFFB02A37),
-            onError = Color(0xFFFFFFFF)
-        )
-    }
-    val typography = remember { notifyTypography() }
+    val ink = if (dark) Color.White else Color(0xFF19191B)
+    val paper = if (dark) Color(0xFF242426) else Color(0xFFF4F4F2)
+    val bg = if (dark) Color(0xFF101010) else Color(0xFFFFFFFF)
+    val line = if (dark) Color(0xFF343437) else Color(0xFFE5E5E2)
+    val subtle = if (dark) Color(0xFFBBBBBE) else Color(0xFF606064)
+    val colors = (if (dark) darkColorScheme() else lightColorScheme()).copy(
+        tertiary = accent, onTertiary = if (accent.luminance() > .18f) Color.Black else Color.White,
+        primary = ink, onPrimary = bg, primaryContainer = line, onPrimaryContainer = ink,
+        secondaryContainer = line, onSecondaryContainer = ink, secondary = ink, onSecondary = bg,
+        background = bg, onBackground = ink, surface = paper, onSurface = ink,
+        surfaceVariant = line, onSurfaceVariant = subtle, surfaceContainer = paper,
+        surfaceContainerHigh = paper, surfaceContainerHighest = line, surfaceContainerLow = paper,
+        outline = subtle, outlineVariant = line, surfaceTint = Color.Transparent)
     MaterialTheme(
-        colorScheme = scheme,
-        typography = typography,
-        shapes = NotifyShapes,
+        colorScheme = colors,
+        shapes = Shapes(
+            RoundedCornerShape(8.dp), RoundedCornerShape(14.dp), RoundedCornerShape(18.dp),
+            RoundedCornerShape(24.dp), RoundedCornerShape(32.dp)
+        ),
+        typography = type,
         content = content
     )
 }

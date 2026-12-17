@@ -114,7 +114,12 @@ class WebhookServer(
                     return
                 }
 
-                val declaredLength = headers["content-length"]?.toIntOrNull() ?: 0
+                val length = headers["content-length"] ?: "0"
+                val declaredLength = length.toIntOrNull()
+                if (declaredLength == null || declaredLength < 0) {
+                    respond(output, 400, errorJson("Invalid Content-Length"))
+                    return
+                }
                 if (declaredLength > MAX_BODY_BYTES) {
                     respond(output, 413, errorJson("Payload too large (max 1 MB)"))
                     return
@@ -123,7 +128,11 @@ class WebhookServer(
                     respond(output, 411, errorJson("Content-Length header is required"))
                     return
                 }
-                val bodyBytes = readExactly(input, declaredLength.coerceAtLeast(0))
+                val bodyBytes = readExactly(input, declaredLength)
+                if (bodyBytes.size != declaredLength) {
+                    respond(output, 400, errorJson("Incomplete request body"))
+                    return
+                }
                 val body = String(bodyBytes, Charsets.UTF_8)
                 val contentType = headers["content-type"] ?: ""
                 val source = socket.inetAddress?.hostAddress ?: "unknown"
