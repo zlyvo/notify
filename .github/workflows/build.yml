@@ -56,22 +56,30 @@ jobs:
           fi
           apk="Notify-v$version.apk"
           code=$(jq -er '.elements[0].versionCode' "$dir/output-metadata.json")
+          signed=false
           if [[ -n "$KEYSTORE_BASE64" ]]; then
-            : "${KEYSTORE_PASSWORD:?}" "${KEY_ALIAS:?}" "${KEY_PASSWORD:?}"
             keystore=$(mktemp)
             trap 'rm -f "$keystore"' EXIT
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
-            "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
-              --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
-              --out "$apk" "$dir/app-release-unsigned.apk"
-          else
-            # Offline signing option. Only fetch the APK, never execute code from this branch.
+            if printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$keystore" &&
+              "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
+                --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
+                --out "$apk" "$dir/app-release-unsigned.apk"; then
+              signed=true
+            else
+              echo "::warning::Signing failed. Check the keystore secret and credentials. Looking for an offline signed APK."
+            fi
+          fi
+          if [[ "$signed" != true ]]; then
             ref="signed-apks/v$version"
-            if ! gh api "repos/$GITHUB_REPOSITORY/contents/$apk?ref=$ref" \
-              -H 'Accept: application/vnd.github.raw+json' > "$apk"; then
+            status=$(curl -sS --retry 3 -w '%{http_code}' -o "$apk" \
+              -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw+json' \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/$apk?ref=$ref")
+            if [[ "$status" == 404 && -z "$KEYSTORE_BASE64" ]]; then
               echo "::warning::No signing key or offline APK. Testing debug only."
               exit 0
             fi
+            [[ "$status" == 200 ]] || { echo "::error::Offline APK HTTP $status"; exit 1; }
+            echo "Using offline signed APK from $ref"
           fi
           bash .github/scripts/verify-apk.sh "$apk" "$version" "$code"
           echo "signed=true" >> "$GITHUB_OUTPUT"
