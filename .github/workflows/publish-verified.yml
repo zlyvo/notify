@@ -1,0 +1,22 @@
+name: Publish verified Notify 1.0.7
+on:
+  push:
+    branches: [codex/publish-notify-1.0.7]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify APK and publish the release for the main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          echo 'b996a46ab4c2eea0e66002bf5030c2573199bba7e37641c12c4af3e018f83846  Notify-v1.0.7.apk' | sha256sum --check
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs Notify-v1.0.7.apk | grep -F 'Signer #1 certificate SHA-256 digest: 39c6e05121018471976620512655cec92d8daa754ae2f2ee932dc3f6a162564b'
+          gh release create v1.0.7 Notify-v1.0.7.apk --target 98759cd436c04b0ca1f43cd6c9927caf911da5e1 --title 'Notify 1.0.7' --notes-file Notify-1.0.7-release.md --latest
