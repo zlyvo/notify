@@ -61,15 +61,20 @@ bash gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 
 [GitHub Actions](https://github.com/zlyvo/notify/actions/workflows/build.yml) runs tests, lint and builds on pull requests and pushes to `main`. The workflow installs the signed APK on Android 8.0 (API 26) and Android 13 (API 33) emulators, launches Notify and checks Home and Settings. Pull requests and builds without a signed APK test the debug build. The Android-preview artifacts include screenshots and UI dumps. API 33 also checks dark mode.
 
-For a new release, increment both `versionCode` and `versionName` in [app/build.gradle.kts](app/build.gradle.kts). Configure these private Actions secrets using the same signing key for every update.
+For a new release, increment both `versionCode` and `versionName` in [app/build.gradle.kts](app/build.gradle.kts). Push to `main` or run the workflow manually on `main`. Both emulator checks and signing must pass before GitHub publishes `v<versionName>` with a SHA-256 checksum. Existing releases are skipped.
 
-| Secret | Value |
-| --- | --- |
-| `KEYSTORE_BASE64` | Base64-encoded release keystore |
-| `KEYSTORE_PASSWORD` | Keystore password |
-| `KEY_ALIAS` | Signing key alias |
-| `KEY_PASSWORD` | Signing key password |
+### Signing setup
 
-After both emulators pass, a signed build on `main` creates a release tagged `v<versionName>` with a SHA-256 checksum. Existing releases are skipped. You can also run the workflow manually on `main` or push a matching version tag. For offline signing, place only the signed `Notify-v<versionName>.apk` at the root of branch `signed-apks/v<versionName>` before pushing to `main`. When the keystore secret is absent or signing fails, the workflow checks that file’s signature, certificate, package and version before emulator testing. Without either signing option, publishing is skipped. Never commit signing material.
+Configure one private [Actions repository secret](https://github.com/zlyvo/notify/settings/secrets/actions) named `NOTIFY_SIGNING`. Its value is the keystore password, a colon and the entire Base64-encoded PKCS12 file on one line. Use Notify’s original release key with alias `notify` and matching store and key passwords. Never commit the key, password or assembled secret.
+
+From a private folder containing `Notify-release.p12` and `password.txt`, use an authenticated GitHub CLI with permission to update Actions secrets.
+
+```bash
+set -eo pipefail
+keytool -list -storetype PKCS12 -keystore Notify-release.p12 -alias notify -storepass:file password.txt
+{ tr -d '\r\n' < password.txt; printf '%s' ':'; base64 < Notify-release.p12 | tr -d '\r\n'; } | gh secret set NOTIFY_SIGNING -R zlyvo/notify
+```
+
+The workflow verifies the signing certificate, package name and version. A missing or invalid secret produces an `-unsigned` artifact and skips publication. Only the debug APK is installable in that case. The previous four signing secrets and offline APK branches are no longer used.
 
 Design and navigation adapted from [WA Bot Engine](https://github.com/zlyvo/wa-bot-engine) under the [MIT license](docs/WA-Bot-Engine-LICENSE). Plus Jakarta Sans is bundled under the [SIL Open Font License](app/src/main/assets/plusjakartasans-OFL.txt).

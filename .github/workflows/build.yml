@@ -3,7 +3,6 @@ name: Android APK
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -16,7 +15,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       version: ${{ steps.package.outputs.version }}
-      signed: ${{ steps.package.outputs.signed }}
+      artifact: ${{ steps.package.outputs.name }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -38,56 +37,26 @@ jobs:
           retention-days: 14
       - name: Package and verify release
         id: package
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         env:
-          GH_TOKEN: ${{ github.token }}
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          NOTIFY_SIGNING: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && secrets.NOTIFY_SIGNING || '' }}
         run: |
           dir=app/build/outputs/apk/release
           version=$(jq -er '.elements[0].versionName' "$dir/output-metadata.json")
-          [[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]]
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
-            echo "::error::Tag must match v$version"
-            exit 1
-          fi
-          apk="Notify-v$version.apk"
           code=$(jq -er '.elements[0].versionCode' "$dir/output-metadata.json")
-          signed=false
-          if [[ -n "$KEYSTORE_BASE64" ]]; then
-            keystore=$(mktemp)
-            trap 'rm -f "$keystore"' EXIT
-            if printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$keystore" &&
-              "$ANDROID_HOME/build-tools/34.0.0/apksigner" sign --ks "$keystore" --ks-key-alias "$KEY_ALIAS" \
-                --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
-                --out "$apk" "$dir/app-release-unsigned.apk"; then
-              signed=true
-            else
-              echo "::warning::Signing failed. Check the keystore secret and credentials. Looking for an offline signed APK."
-            fi
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]]
+          input="$dir/app-release-unsigned.apk"
+          name="Notify-v$version"
+          if [[ -z "$NOTIFY_SIGNING" ]] || ! bash .github/sign-apk.sh "$input" "$name.apk" "$version" "$code"; then
+            echo "::warning::No verified signing key. Publishing skipped. The release artifact needs signing."
+            name="$name-unsigned"
+            cp "$input" "$name.apk"
           fi
-          if [[ "$signed" != true ]]; then
-            ref="signed-apks/v$version"
-            status=$(curl -sS --retry 3 -w '%{http_code}' -o "$apk" \
-              -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github.raw+json' \
-              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/$apk?ref=$ref")
-            if [[ "$status" == 404 && -z "$KEYSTORE_BASE64" ]]; then
-              echo "::warning::No signing key or offline APK. Testing debug only."
-              exit 0
-            fi
-            [[ "$status" == 200 ]] || { echo "::error::Offline APK HTTP $status"; exit 1; }
-            echo "Using offline signed APK from $ref"
-          fi
-          bash .github/scripts/verify-apk.sh "$apk" "$version" "$code"
-          echo "signed=true" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v6
-        if: steps.package.outputs.signed == 'true'
         with:
-          name: notify-release
-          path: Notify-v*.apk
+          name: ${{ steps.package.outputs.name }}
+          path: ${{ steps.package.outputs.name }}.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -106,7 +75,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v5
         with:
-          name: ${{ needs.build.outputs.signed == 'true' && 'notify-release' || 'notify-debug-apk' }}
+          name: ${{ endsWith(needs.build.outputs.artifact, '-unsigned') && 'notify-debug-apk' || needs.build.outputs.artifact }}
           path: candidate
       - name: Enable KVM
         run: sudo chown "$USER" /dev/kvm
@@ -126,7 +95,7 @@ jobs:
 
   release:
     needs: [build, device]
-    if: needs.build.outputs.signed == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !endsWith(needs.build.outputs.artifact, '-unsigned')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -134,7 +103,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v5
         with:
-          name: notify-release
+          name: ${{ needs.build.outputs.artifact }}
       - name: Publish once per version
         env:
           GH_TOKEN: ${{ github.token }}

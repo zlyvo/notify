@@ -12,3 +12,7 @@ app/build
 *.jks
 *.apk
 .kotlin/
+*.p12
+NOTIFY_SIGNING.txt
+KEYSTORE_BASE64.txt
+password.txt
