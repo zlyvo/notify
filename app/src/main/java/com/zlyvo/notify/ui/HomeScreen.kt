@@ -157,6 +157,13 @@ fun HomeScreen(settings: AppSettings) {
                 Modifier.size(38.dp).clip(CircleShape).background(Coal).padding(8.dp), tint = Color.White)
             Text(t.appTitle, style = MaterialTheme.typography.titleLarge)
         }
+        val push by com.zlyvo.notify.push.Push.device.collectAsStateWithLifecycle()
+        push?.let { device ->
+            Panel(t.pushRegistered) {
+                EndpointRow(device.webhook)
+                Text(t.pushHint, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         ServerPanel {
             val colors = MaterialTheme.colorScheme
             val signal = if (colors.onTertiary == Color.White) lerp(colors.tertiary, Color.White, .5f) else colors.tertiary

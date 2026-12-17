@@ -186,6 +186,10 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
         }
 
         item {
+            PushPanel()
+        }
+
+        item {
         Panel(t.inboxPollingPanel) {
             Text(
                 text = t.inboxPollingDescription,

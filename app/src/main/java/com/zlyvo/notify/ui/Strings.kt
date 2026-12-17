@@ -85,6 +85,15 @@ class AppStrings(val language: String) {
     )
     val batteryAlreadyDisabled = s("Battery optimization is already disabled", "Optimasi baterai sudah dinonaktifkan")
     val disableBatteryOptimization = s("Disable battery optimization", "Nonaktifkan optimasi baterai")
+    val pushHint = s("Receive push notifications without running the local server or polling. Requires Google Play services.", "Terima notifikasi tanpa server lokal atau polling. Memerlukan Google Play services.")
+    val pushUnavailable = s("Firebase is not configured in this build.", "Firebase belum dikonfigurasi di versi ini.")
+    val pushRegistration = s("Registration token", "Token pendaftaran")
+    val pushRegistered = s("Push registered · FCM", "Push terdaftar · FCM")
+    val pushConnect = s("Register device", "Daftarkan perangkat")
+    val pushDisconnect = s("Disconnect device", "Putuskan perangkat")
+    val pushUnauthorized = s("Check the registration token.", "Periksa token pendaftaran.")
+    val pushUrlError = s("Enter the HTTPS Worker origin without a path.", "Masukkan URL HTTPS Worker tanpa path.")
+    val pushError = s("Check the Worker URL, network and Google Play services.", "Periksa URL Worker, jaringan dan Google Play services.")
     val inboxPollingPanel = "Inbox (polling)"
     val inboxPollingDescription = s(
         "Tunnel-free alternative: web POSTs to a public server (e.g. https://codespace.cv/api/webhook), events are stored in D1, and this app polls and shows notifications.",

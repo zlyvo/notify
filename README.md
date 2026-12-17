@@ -40,6 +40,12 @@ Use `X-Webhook-Token` or `Authorization: Bearer <token>` for authenticated reque
 
 In **Settings**, choose a preset or customize the title and body. With the sample request above, `Order #{{order.id}}` becomes **Order #123**. Use `{{title}}`, `{{message}}`, `{{source}}` or `{{time}}` for common fields. Use `{{raw}}` or `{{json}}` only if the entire payload can appear in a notification.
 
+## Push notifications with Firebase
+
+Notify 1.1.0 supports FCM data messages through a separate [Cloudflare Worker and D1 setup guide](worker/README.md). On a device with Google Play services, allow notifications and open **Settings → Firebase Cloud Messaging**. Enter your Worker HTTPS origin and registration token. Tap **Register device** and copy your device webhook URL from Home. Send JSON using the Worker’s separate bearer token. Local Server and inbox polling can stay off. Push messages use the same templates and History as local webhooks.
+
+**Disconnect device** removes the registration from the Worker. Disconnect before uninstalling. The Worker receives the payload and forwards it to Google FCM. Avoid sending sensitive content.
+
 ## Internet delivery
 
 - **Tunnel** — Forward an HTTPS tunnel or reverse proxy to the phone’s local server. Enter its public URL in Settings to use it for sharing and sample requests. Entering a URL alone creates no tunnel.
@@ -53,7 +59,7 @@ Notify stores settings and up to 200 history entries, including payloads, in app
 
 ## Build and release
 
-Use JDK 17, Android SDK 35 and Build Tools 34.0.0.
+Use JDK 17, Android SDK 35 and Build Tools 34.0.0. Place the Firebase Android client file for `com.zlyvo.notify` in `app/google-services.json`. Without it, local builds still support HTTP and polling but push is unavailable. For signed CI releases configure the private Actions secret `GOOGLE_SERVICES_JSON` with the complete Android client JSON in addition to `NOTIFY_SIGNING`. Never use an Admin SDK key here.
 
 ```sh
 bash gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
@@ -65,7 +71,7 @@ For a new release, increment both `versionCode` and `versionName` in [app/build.
 
 ### Signing setup
 
-Configure one private [Actions repository secret](https://github.com/zlyvo/notify/settings/secrets/actions) named `NOTIFY_SIGNING`. Its value is the keystore password, a colon and the entire Base64-encoded PKCS12 file on one line. Use Notify’s original release key with alias `notify` and matching store and key passwords. Never commit the key, password or assembled secret.
+Configure the private [Actions repository secret](https://github.com/zlyvo/notify/settings/secrets/actions) named `NOTIFY_SIGNING`. Its value is the keystore password, a colon and the entire Base64-encoded PKCS12 file on one line. Use Notify’s original release key with alias `notify` and matching store and key passwords. Never commit the key, password or assembled secret.
 
 From a private folder containing `Notify-release.p12` and `password.txt`, use an authenticated GitHub CLI with permission to update Actions secrets.
 
