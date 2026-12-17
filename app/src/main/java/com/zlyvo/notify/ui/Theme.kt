@@ -47,6 +47,15 @@ val accentOptions = listOf(
     AccentOption("slate", "Slate", Color(0xFF64748B), "#64748B")
 )
 
+internal val hexPattern = Regex("#[0-9a-fA-F]{6}")
+
+internal fun resolveAccent(value: String): Color {
+    if (hexPattern.matches(value)) return Color(0xFF000000L or value.drop(1).toLong(16))
+    return accentOptions.firstOrNull { it.id == value }?.color ?: accentOptions.first().color
+}
+
+internal fun Color.foreground() = if (luminance() > .18f) Color.Black else Color.White
+
 private val jakarta = FontFamily(
     Font(R.font.jakarta_regular), Font(R.font.jakarta_medium, FontWeight.Medium),
     Font(R.font.jakarta_semibold, FontWeight.SemiBold), Font(R.font.jakarta_bold, FontWeight.Bold))
@@ -70,7 +79,7 @@ private val type = Typography().let {
 @Composable
 fun NotifyTheme(mode: String, accentId: String, content: @Composable () -> Unit) {
     val dark = mode == "dark" || (mode != "light" && isSystemInDarkTheme())
-    val accent = accentOptions.firstOrNull { it.id == accentId }?.color ?: accentOptions.first().color
+    val accent = resolveAccent(accentId)
     val view = LocalView.current
     SideEffect {
         val window = (view.context as? android.app.Activity)?.window
@@ -86,13 +95,13 @@ fun NotifyTheme(mode: String, accentId: String, content: @Composable () -> Unit)
     val line = if (dark) Color(0xFF343437) else Color(0xFFE5E5E2)
     val subtle = if (dark) Color(0xFFBBBBBE) else Color(0xFF606064)
     val colors = (if (dark) darkColorScheme() else lightColorScheme()).copy(
-        tertiary = accent, onTertiary = if (accent.luminance() > .18f) Color.Black else Color.White,
+        tertiary = accent, onTertiary = accent.foreground(),
         primary = ink, onPrimary = bg, primaryContainer = line, onPrimaryContainer = ink,
         secondaryContainer = line, onSecondaryContainer = ink, secondary = ink, onSecondary = bg,
         background = bg, onBackground = ink, surface = paper, onSurface = ink,
         surfaceVariant = line, onSurfaceVariant = subtle, surfaceContainer = paper,
         surfaceContainerHigh = paper, surfaceContainerHighest = line, surfaceContainerLow = paper,
-        outline = subtle, outlineVariant = line, surfaceTint = Color.Transparent)
+        outline = line, outlineVariant = line, surfaceTint = Color.Transparent)
     MaterialTheme(
         colorScheme = colors,
         shapes = Shapes(

@@ -23,7 +23,7 @@ curl 'http://192.168.1.10:8080/webhook' \
   -d '{"title":"Order received","message":"Ready to pack","order":{"id":123}}'
 ```
 
-English is the default. To switch to Indonesian, open **Settings → Appearance → Language**. You can also choose a theme and accent color there.
+English is the default. To switch to Indonesian, open **Settings → Appearance → Language**. Under **Appearance**, choose a preset or tap **Custom color**. Enter a six-digit HEX value such as `#00A8B5` or adjust the red, green and blue sliders. Tap **Apply** to save the preview. The notification LED color is configured separately.
 
 ## Webhook endpoints
 

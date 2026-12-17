@@ -5,7 +5,6 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings as AndroidSettings
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -28,12 +26,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,18 +40,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.zlyvo.notify.BuildConfig
 import com.zlyvo.notify.data.AppSettings
 import com.zlyvo.notify.data.SettingsRepository
 import com.zlyvo.notify.notify.NotificationHelper
 import com.zlyvo.notify.server.WebhookService
-import com.zlyvo.notify.util.Network
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 private data class NotificationPreset(
     val id: String,
@@ -95,6 +86,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
         item {
         Panel(t.server) {
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
+                colors = notifyFieldColors(),
                 value = portText,
                 onValueChange = { value ->
                     val digits = value.filter { it.isDigit() }.take(5)
@@ -113,6 +106,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
+                colors = notifyFieldColors(),
                 value = settings.path,
                 onValueChange = { raw ->
                     val prefixed = if (raw.startsWith("/")) raw else "/$raw"
@@ -126,6 +121,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
+                colors = notifyFieldColors(),
                 value = settings.publicUrl,
                 onValueChange = { value -> repo.update { it.copy(publicUrl = value.trim()) } },
                 label = { Text(t.customPublicUrlLabel) },
@@ -137,6 +134,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
+                colors = notifyFieldColors(),
                 value = settings.token,
                 onValueChange = { value -> repo.update { it.copy(token = value) } },
                 label = { Text(t.tokenOptional) },
@@ -205,6 +204,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 }
             )
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
+                colors = notifyFieldColors(),
                 value = settings.inboxUrl,
                 onValueChange = { value -> repo.update { it.copy(inboxUrl = value.trim()) } },
                 label = { Text(t.inboxUrlLabel) },
@@ -216,6 +217,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
+                colors = notifyFieldColors(),
                 value = settings.inboxToken,
                 onValueChange = { value -> repo.update { it.copy(inboxToken = value.trim()) } },
                 label = { Text(t.inboxTokenLabel) },
@@ -224,6 +227,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
+                colors = notifyFieldColors(),
                 value = settings.inboxRoute,
                 onValueChange = { raw ->
                     if (raw.matches(Regex("^[A-Za-z0-9_./-]*$"))) {
@@ -236,6 +241,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
+                colors = notifyFieldColors(),
                 value = intervalText,
                 onValueChange = { value ->
                     val digits = value.filter { it.isDigit() }.take(3)
@@ -285,6 +292,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
             }
 
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
+                colors = notifyFieldColors(),
                 value = settings.titleTemplate,
                 onValueChange = { value ->
                     repo.update { it.copy(titleTemplate = value, preset = "custom") }
@@ -295,6 +304,8 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 modifier = Modifier.fillMaxWidth()
             )
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
+                colors = notifyFieldColors(),
                 value = settings.bodyTemplate,
                 onValueChange = { value ->
                     repo.update { it.copy(bodyTemplate = value, preset = "custom") }
@@ -441,85 +452,11 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                     )
                 }
             }
-            Text(
-                text = t.accentColor,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
-            )
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                accentOptions.forEach { option ->
-                    val selected = settings.accent == option.id
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(option.color)
-                            .semantics { contentDescription = option.label }
-                            .border(
-                                width = if (selected) 2.dp else 1.dp,
-                                color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
-                                shape = CircleShape
-                            )
-                            .clickable { repo.update { it.copy(accent = option.id) } }
-                    )
-                }
-            }
+            AccentPicker(settings.accent) { value -> repo.update { it.copy(accent = value) } }
         }
         }
 
-        item {
-        Panel(t.about) {
-            Text(
-                text = "${t.appTitle} ${BuildConfig.VERSION_NAME}",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = t.aboutText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            var address by remember { mutableStateOf(Network.cachedPrimaryAddress()) }
-            LaunchedEffect(Unit) {
-                address = withContext(Dispatchers.IO) { Network.primaryAddress() }
-            }
-            val customUrl = settings.publicUrl.trim().ifBlank { null }
-            val resolvedAddress = address
-            val endpoint = customUrl ?: if (resolvedAddress != null) {
-                Network.endpointUrl(resolvedAddress, settings.port, settings.endpoint)
-            } else {
-                "http://<device-ip>:${settings.port}${settings.endpoint}"
-            }
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = MaterialTheme.shapes.small,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Text(
-                    text = endpoint,
-                    fontFamily = FontFamily.Monospace,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(10.dp)
-                )
-            }
-            Text(
-                text = t.aboutPayloadHint,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = t.aboutPayloadExample,
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        }
+        item { AboutPanel() }
     }
 }
 

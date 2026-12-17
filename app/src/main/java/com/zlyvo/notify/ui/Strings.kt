@@ -142,18 +142,16 @@ class AppStrings(val language: String) {
     val languageIndonesian = "Bahasa Indonesia"
     val accentColor = s("Accent color", "Warna aksen")
     val about = s("About", "Tentang")
-    val aboutText = s(
-        "This app runs a small HTTP server on the device. Webhook senders must be able to reach the device IP (same network), or use a public tunnel to this port, or use inbox polling.",
-        "Aplikasi ini menjalankan HTTP server kecil di perangkat. Pengirim webhook harus bisa menjangkau IP perangkat (jaringan yang sama), atau gunakan tunnel publik ke port ini, atau pakai inbox polling."
-    )
-    val aboutPayloadHint = s(
-        "JSON payload: title/message fields are used automatically, or configure your own template. Other fields can be accessed with {{fieldName}}.",
-        "Payload JSON: field title/message dipakai otomatis, atau atur template sendiri. Field lain bisa diakses dengan {{namaField}}."
-    )
-    val aboutPayloadExample = s(
-        "Example payload: {\"title\":\"New order\",\"message\":\"Order #123\",\"amount\":50000}",
-        "Contoh payload: {\"title\":\"Order baru\",\"message\":\"Pesanan #123\",\"amount\":50000}"
-    )
+    val version = s("Version", "Versi")
+    val credits = s("Created by Neoxr Creative with help from Codex.",
+        "Dibuat oleh Neoxr Creative dengan bantuan Codex.")
+    val visit = s("Visit", "Kunjungi")
+    val visitFallback = s("Open https://neoxr.eu in a browser.", "Buka https://neoxr.eu di browser.")
+    val customColor = s("Custom color", "Warna kustom")
+    val invalidHex = s("Enter six hex digits.", "Masukkan enam digit heksadesimal.")
+    val channels = listOf(s("Red", "Merah"), s("Green", "Hijau"), s("Blue", "Biru"))
+    val cancelColor = s("Cancel", "Batal")
+    val applyColor = s("Apply", "Terapkan")
 
     // History
     val noWebhooksTitle = s("No webhooks yet", "Belum ada webhook masuk")

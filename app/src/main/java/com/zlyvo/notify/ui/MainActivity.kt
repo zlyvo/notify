@@ -11,6 +11,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -56,9 +58,35 @@ class MainActivity : ComponentActivity() {
             val settings by repo.settings.collectAsStateWithLifecycle()
             CompositionLocalProvider(LocalStrings provides stringsFor(settings.language)) {
                 NotifyTheme(settings.themeMode, settings.accent) {
-                    NotifyApp(repo)
+                    var launching by rememberSaveable { mutableStateOf(savedInstanceState == null) }
+                    if (launching) LaunchScreen { launching = false }
+                    else NotifyApp(repo)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun LaunchScreen(finish: () -> Unit) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(.9f, tween(580, easing = FastOutSlowInEasing))
+        progress.animateTo(1f, tween(90))
+        finish()
+    }
+    val palette = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxSize().background(palette.background).windowInsetsPadding(WindowInsets.safeDrawing),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(Modifier.size(88.dp).background(Coal, MaterialTheme.shapes.large), contentAlignment = Alignment.Center) {
+            Glyph(R.drawable.ic_notify_bell, 48, Color.White)
+        }
+        Spacer(Modifier.height(26.dp))
+        Box(Modifier.size(136.dp, 4.dp).background(palette.outlineVariant, CircleShape)) {
+            Box(Modifier.fillMaxWidth(progress.value).fillMaxHeight().background(palette.primary, CircleShape))
         }
     }
 }
@@ -140,7 +168,7 @@ fun NotifyApp(repo: SettingsRepository) {
 val Coal = Color(0xFF19191B)
 
 @Composable
-private fun Glyph(id: Int, size: Int = 20, color: Color = LocalContentColor.current) {
+internal fun Glyph(id: Int, size: Int = 20, color: Color = LocalContentColor.current) {
     Icon(painterResource(id), null, Modifier.size(size.dp), tint = color)
 }
 
