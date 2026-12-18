@@ -2,6 +2,7 @@ name: Verify and publish signed Notify 1.1.2
 on:
   push:
     branches: [codex/publish-notify-1.1.2]
+    paths: [".github/scripts/check-install.sh", "Notify-v1.1.2.apk"]
 permissions:
   contents: read
 env:
