@@ -1,0 +1,62 @@
+name: Verify and publish signed Notify 1.1.0
+on:
+  push:
+    branches: [codex/publish-notify-1.1.0]
+permissions:
+  contents: read
+env:
+  APK: Notify-v1.1.0.apk
+  SHA256: 90730dca4de626610bcdad15aaeaeae7fdabe919760d29f55ef8e49a8c450396
+  TARGET: 6c91ec5ca3981359188925939350057874025f00
+jobs:
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 33]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify signed release
+        run: |
+          echo "$SHA256  $APK" | sha256sum -c -
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0"
+          bash .github/scripts/verify-apk.sh "$APK" 1.1.0 10
+          sudo chown "$USER" /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: bash .github/scripts/check-install.sh Notify-v1.1.0.apk
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: FCM-preview-${{ matrix.api }}
+          path: preview/
+          retention-days: 7
+  publish:
+    needs: device
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Require successful main workflow and publish exact tested APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          echo "$SHA256  $APK" | sha256sum -c -
+          gh run watch 50272517628 --exit-status --interval 15 >/dev/null
+          test "$(gh run view 50272517628 --json headSha --jq .headSha)" = "$TARGET"
+          if gh release view v1.1.0 >/dev/null 2>&1; then exit 0; fi
+          printf '\nAPK SHA-256 `%s`\n' "$SHA256" >> release-notes.md
+          gh release create v1.1.0 "$APK" --target "$TARGET" --title "Notify 1.1.0" --notes-file release-notes.md --latest

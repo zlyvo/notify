@@ -45,6 +45,14 @@ x, y, right, bottom = map(int, re.findall(r'\d+', tab.attrib['bounds']))
 subprocess.run(['adb', 'shell', 'input', 'tap', str((x+right)//2), str((y+bottom)//2)], check=True)
 PY
 screen settings "Custom path"
+for step in {1..10}; do
+  adb shell input swipe 420 1360 420 780 400
+  sleep 1
+  adb shell uiautomator dump /sdcard/notify.xml >/dev/null || continue
+  adb exec-out cat /sdcard/notify.xml > preview/fcm.xml
+  if grep -Fq "Worker URL" preview/fcm.xml; then break; fi
+done
+screen push-register "Worker URL"
 if [[ $(adb shell getprop ro.build.version.sdk | tr -d '\r') -ge 29 ]]; then
   adb shell cmd uimode night yes
   launch
