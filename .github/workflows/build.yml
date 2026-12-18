@@ -25,11 +25,6 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Test push Worker
-        run: node worker/worker.test.mjs
       - name: Configure Firebase client
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:

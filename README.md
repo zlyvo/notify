@@ -42,7 +42,7 @@ In **Settings**, choose a preset or customize the title and body. With the sampl
 
 ## Push notifications with Firebase
 
-Notify 1.1.0 supports FCM data messages through a separate [Cloudflare Worker and D1 setup guide](worker/README.md). On a device with Google Play services, allow notifications and open **Settings → Firebase Cloud Messaging**. Enter your Worker HTTPS origin and registration token. Tap **Register device** and copy your device webhook URL from Home. Send JSON using the Worker’s separate bearer token. Local Server and inbox polling can stay off. Push messages use the same templates and History as local webhooks.
+Notify 1.1.0 supports FCM data messages through a separate [Cloudflare Worker and D1 setup guide](https://github.com/zlyvo/notify-worker#readme). On a device with Google Play services, allow notifications and open **Settings → Firebase Cloud Messaging**. Enter your Worker HTTPS origin and registration token. Tap **Register device** and copy your device webhook URL from Home. Send JSON using the Worker’s separate bearer token. Local Server and inbox polling can stay off. Push messages use the same templates and History as local webhooks.
 
 **Disconnect device** removes the registration from the Worker. Disconnect before uninstalling. The Worker receives the payload and forwards it to Google FCM. Avoid sending sensitive content.
 
