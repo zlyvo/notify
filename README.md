@@ -59,7 +59,7 @@ Notify stores settings and up to 200 history entries, including payloads, in app
 
 ## Build and release
 
-Use JDK 17, Android SDK 35 and Build Tools 34.0.0. Place the Firebase Android client file for `com.zlyvo.notify` in `app/google-services.json`. Without it, local builds still support HTTP and polling but push is unavailable. For signed CI releases configure the private Actions secret `GOOGLE_SERVICES_JSON` with the complete Android client JSON in addition to `NOTIFY_SIGNING`. Never use an Admin SDK key here.
+Use JDK 17, Android SDK 35 and Build Tools 34.0.0. The Firebase Android client configuration for `com.zlyvo.notify` is included in `app/google-services.json`. Local builds and GitHub Actions use this file directly. Keep the Firebase Admin SDK private key in Cloudflare Secrets only.
 
 ```sh
 bash gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease

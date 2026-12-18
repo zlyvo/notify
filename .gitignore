@@ -17,8 +17,9 @@ NOTIFY_SIGNING.txt
 KEYSTORE_BASE64.txt
 password.txt
 
-# Firebase local configuration and server credentials
+# Keep only the Android client configuration under version control
 google-services.json
+!/app/google-services.json
 *firebase-adminsdk*.json
 .dev.vars*
 .wrangler/

@@ -25,17 +25,10 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v5
-      - name: Configure Firebase client
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+      - name: Validate Firebase Android client
         run: |
-          if [[ -n "$GOOGLE_SERVICES_JSON" ]]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-            jq -e '.project_info.project_id == "notify-82a89" and (.client | any(.client_info.android_client_info.package_name == "com.zlyvo.notify"))' app/google-services.json >/dev/null
-          else
-            echo "::warning::No Firebase client configuration. Release publishing disabled."
-          fi
+          jq -e '.project_info.project_id == "notify-82a89" and
+            (.client | any(.client_info.android_client_info.package_name == "com.zlyvo.notify"))' app/google-services.json >/dev/null
       - name: Install Android SDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0"'
       - name: Test, lint and build APKs

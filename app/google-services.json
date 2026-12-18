@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "550612635737",
+    "project_id": "notify-82a89",
+    "storage_bucket": "notify-82a89.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:550612635737:android:0493ff31fefb4bcb312148",
+        "android_client_info": {
+          "package_name": "com.zlyvo.notify"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBHUafrY8kiclXQ4CcDK-oX2qzOOvzDM60"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
