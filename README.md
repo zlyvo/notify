@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/logo.svg" width="96" height="96" alt="Notify logo">
+  <a href="docs/notify-logo-hd.png"><img src="docs/logo.svg" width="96" height="96" alt="Notify logo"></a>
 </p>
 
 <h1 align="center">Notify</h1>
@@ -87,5 +87,11 @@ keytool -list -storetype PKCS12 -keystore Notify-release.p12 -alias notify -stor
 ```
 
 The workflow verifies the signing certificate, package name and version. A missing or invalid secret produces an `-unsigned` artifact and skips publication. Only the debug APK is installable in that case. The previous four signing secrets and offline APK branches are no longer used.
+
+## Logo
+
+[Download the 4096 × 4096 PNG](https://raw.githubusercontent.com/zlyvo/notify/main/docs/notify-logo-hd.png) · [Vector SVG](docs/logo.svg)
+
+## Credits
 
 Design and navigation adapted from [WA Bot Engine](https://github.com/zlyvo/wa-bot-engine) under the [MIT license](docs/WA-Bot-Engine-LICENSE). Plus Jakarta Sans is bundled under the [SIL Open Font License](app/src/main/assets/plusjakartasans-OFL.txt).
