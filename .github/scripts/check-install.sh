@@ -27,6 +27,10 @@ screen() {
       echo "Verified $name"
       return
     fi
+    # Check the initial viewport first, then scroll in short steps on smaller screens.
+    if [[ ${3:-} == scroll ]]; then
+      adb shell input swipe 400 1180 400 940 650
+    fi
   done
   echo "Missing $label on $name"
   adb shell dumpsys activity activities | grep -i 'resumed' || true
@@ -73,8 +77,7 @@ tap delete Delete
 screen empty "No webhooks yet"
 tap empty Settings
 screen settings "Preset"
-adb shell input swipe 710 1340 710 750 500
-screen audio "Choose local audio"
+screen audio "Choose local audio" scroll
 if [[ $(adb shell getprop ro.build.version.sdk | tr -d '\r') -ge 29 ]]; then
   adb shell cmd uimode night yes
   launch
