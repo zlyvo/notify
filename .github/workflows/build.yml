@@ -83,7 +83,7 @@ jobs:
           path: candidate
       - name: Enable KVM
         run: sudo chown "$USER" /dev/kvm
-      - name: Install APK and check Network, Polling, FCM and Settings
+      - name: Install APK and check Network, FCM, history confirmation and audio settings
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

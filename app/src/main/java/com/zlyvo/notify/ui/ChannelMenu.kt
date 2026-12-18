@@ -5,24 +5,21 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.zlyvo.notify.R
 
 internal enum class Channel(val icon: Int) {
-    Network(R.drawable.line_wifi), Polling(R.drawable.line_clock), Fcm(R.drawable.line_cloud);
+    Network(R.drawable.line_wifi), Fcm(R.drawable.line_cloud);
 
     fun title(t: AppStrings) = when (this) {
         Network -> t.network
-        Polling -> "Polling"
         Fcm -> "FCM"
     }
 
     fun hint(t: AppStrings) = when (this) {
         Network -> t.networkHint
-        Polling -> t.pollingHint
         Fcm -> t.fcmHint
     }
 }
@@ -44,26 +41,6 @@ internal fun ChannelCard(channel: Channel, status: String, active: Boolean, open
                 Text(status, style = MaterialTheme.typography.labelMedium)
             }
             Glyph(R.drawable.line_next, 18, colors.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-internal fun PollingGuide() {
-    val t = LocalStrings.current
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    Surface(onClick = { expanded = !expanded }, shape = MaterialTheme.shapes.large) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(t.pollingGuide, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge)
-            }
-            if (expanded) t.guideSteps.forEachIndexed { index, step ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("${index + 1}.", style = MaterialTheme.typography.labelLarge)
-                    Text(step, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
         }
     }
 }

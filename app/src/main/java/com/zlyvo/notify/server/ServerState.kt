@@ -10,7 +10,4 @@ object ServerState {
     val lastAt = MutableStateFlow<Long?>(null)
     val lastTitle = MutableStateFlow<String?>(null)
     val lastMessage = MutableStateFlow<String?>(null)
-    val inboxPolling = MutableStateFlow(false)
-    val inboxError = MutableStateFlow<String?>(null)
-    val inboxLastPoll = MutableStateFlow<Long?>(null)
 }

@@ -46,8 +46,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.zlyvo.notify.R
 import com.zlyvo.notify.data.SettingsRepository
-import com.zlyvo.notify.server.ServerState
-import com.zlyvo.notify.server.WebhookService
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -101,7 +99,6 @@ private enum class Tab {
 fun NotifyApp(repo: SettingsRepository) {
     val context = LocalContext.current
     val settings by repo.settings.collectAsStateWithLifecycle()
-    val running by ServerState.running.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.Home.name) }
     var channel by rememberSaveable { mutableStateOf<Channel?>(null) }
     val current = Tab.entries.firstOrNull { it.name == tab } ?: Tab.Home
@@ -117,17 +114,6 @@ fun NotifyApp(repo: SettingsRepository) {
                 Manifest.permission.POST_NOTIFICATIONS
             ) == PackageManager.PERMISSION_GRANTED
             if (!granted) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
-    // Polling inbox berjalan di foreground service; nyalakan otomatis bila sudah dikonfigurasi.
-    LaunchedEffect(settings.inboxEnabled, settings.inboxUrl, settings.inboxToken) {
-        if (settings.inboxEnabled &&
-            settings.inboxUrl.isNotBlank() &&
-            settings.inboxToken.isNotBlank() &&
-            !running
-        ) {
-            runCatching { WebhookService.start(context) }
         }
     }
 

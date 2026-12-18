@@ -15,11 +15,9 @@ import com.zlyvo.notify.notify.NotificationHelper
 import com.zlyvo.notify.util.Network
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 class WebhookService : Service() {
@@ -31,16 +29,6 @@ class WebhookService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private var observing = false
-    private var pollJob: Job? = null
-    private var pollKey: PollKey? = null
-
-    private data class PollKey(
-        val url: String,
-        val token: String,
-        val route: String,
-        val interval: Int
-    )
-
     override fun onCreate() {
         super.onCreate()
         NotificationHelper.ensureServiceChannel(this)
@@ -97,77 +85,6 @@ class WebhookService : Service() {
             }
         }
         updateServiceNotification(settings)
-        applyPolling(settings)
-    }
-
-    private fun applyPolling(settings: AppSettings) {
-        val url = settings.inboxUrl.trim()
-        val token = settings.inboxToken.trim()
-        val route = settings.inboxRoute.trim().ifBlank { "default" }
-        val interval = settings.inboxIntervalSec.coerceIn(2, 300)
-        val enabled = settings.inboxEnabled && url.isNotBlank() && token.isNotBlank()
-
-        if (!enabled) {
-            pollJob?.cancel()
-            pollJob = null
-            pollKey = null
-            ServerState.inboxPolling.value = false
-            ServerState.inboxError.value = null
-            return
-        }
-
-        val key = PollKey(url, token, route, interval)
-        if (key == pollKey && pollJob?.isActive == true) return
-
-        pollJob?.cancel()
-        pollKey = key
-        ServerState.inboxPolling.value = true
-        ServerState.inboxError.value = null
-        pollJob = scope.launch {
-            while (isActive) {
-                val current = repo.settings.value
-                if (!current.inboxEnabled || current.inboxUrl.isBlank() || current.inboxToken.isBlank()) break
-                val currentRoute = current.inboxRoute.trim().ifBlank { "default" }
-                runCatching {
-                    val events = InboxClient.fetchEvents(current.inboxUrl, current.inboxToken, currentRoute, 20)
-                    ServerState.inboxError.value = null
-                    ServerState.inboxLastPoll.value = System.currentTimeMillis()
-                    if (events.isNotEmpty()) {
-                        val acked = ArrayList<String>(events.size)
-                        for (ev in events) {
-                            runCatching {
-                                val source = ev.source ?: "inbox"
-                                val outcome = NotificationHelper.show(this@WebhookService, current, ev.payload, source)
-                                val now = System.currentTimeMillis()
-                                val item = HistoryItem(
-                                    id = now * 1000 + (Math.random() * 1000).toLong(),
-                                    timestamp = if (ev.createdAt > 0) ev.createdAt * 1000 else now,
-                                    title = outcome.title,
-                                    message = outcome.message,
-                                    payload = ev.payload,
-                                    source = source,
-                                    delivered = outcome.delivered
-                                )
-                                HistoryStore.get(this@WebhookService).add(item)
-                                ServerState.requests.value = ServerState.requests.value + 1
-                                ServerState.lastAt.value = now
-                                ServerState.lastTitle.value = outcome.title
-                                ServerState.lastMessage.value = outcome.message
-                                acked += ev.id
-                            }
-                        }
-                        if (acked.isNotEmpty()) {
-                            runCatching {
-                                InboxClient.ack(current.inboxUrl, current.inboxToken, currentRoute, acked)
-                            }
-                        }
-                    }
-                }.onFailure { e ->
-                    ServerState.inboxError.value = e.message ?: "Inbox polling failed"
-                }
-                delay(interval * 1000L)
-            }
-        }
     }
 
     private fun updateServiceNotification(settings: AppSettings) {
@@ -237,15 +154,11 @@ class WebhookService : Service() {
     }
 
     override fun onDestroy() {
-        pollJob?.cancel()
-        pollJob = null
-        pollKey = null
         server?.stop()
         server = null
         scope.cancel()
         releaseLocks()
         ServerState.running.value = false
-        ServerState.inboxPolling.value = false
         super.onDestroy()
     }
 

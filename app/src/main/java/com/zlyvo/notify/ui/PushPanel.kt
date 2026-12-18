@@ -21,7 +21,9 @@ internal fun PushPanel() {
     var url by remember { mutableStateOf("") }
     var registration by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
+    var connecting by remember { mutableStateOf<Boolean?>(null) }
+    val busy = connecting != null
+    connecting?.let { FeedbackSheet(if (it) t.connecting else t.disconnecting) }
     val scope = rememberCoroutineScope()
     Panel("Firebase Cloud Messaging") {
         if (!Push.available(context)) {
@@ -45,7 +47,7 @@ internal fun PushPanel() {
         }
         if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
         Button(onClick = {
-            busy = true
+            connecting = device == null
             error = ""
             val origin = url
             val secret = registration
@@ -62,12 +64,12 @@ internal fun PushPanel() {
                 } catch (_: Exception) {
                     error = t.pushError
                 } finally {
-                    busy = false
+                    connecting = null
                 }
             }
         }, enabled = !busy && (device != null || (url.isNotBlank() && registration.isNotBlank())),
             modifier = Modifier.fillMaxWidth()) {
-            Text(if (busy) "…" else if (device != null) t.pushDisconnect else t.pushConnect)
+            Text(if (device != null) t.pushDisconnect else t.pushConnect)
         }
     }
 }

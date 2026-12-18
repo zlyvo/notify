@@ -6,7 +6,7 @@
 
 <p align="center">Turn webhooks into notifications on Android 8.0 and later.</p>
 
-Choose a delivery method from **Home**. **Network** accepts requests over local Wi-Fi, **Polling** checks a compatible inbox periodically, and **FCM** receives push messages over the internet. Customize the title, message, sound and icon for incoming notifications.
+Choose a delivery method from **Home**. **Network** accepts requests over local Wi-Fi and **FCM** receives push messages over the internet. Customize the title, message, sound and icon for incoming notifications.
 
 ## Getting started
 
@@ -38,25 +38,29 @@ Use `X-Webhook-Token` or `Authorization: Bearer <token>` for authenticated reque
 
 ## Notification templates
 
-In **Settings**, choose one of eight accent colors or customize the title and body. With the sample request above, `Order #{{order.id}}` becomes **Order #123**. Use `{{title}}`, `{{message}}`, `{{source}}` or `{{time}}` for common fields. Use `{{raw}}` or `{{json}}` only if the entire payload can appear in a notification.
+In **Settings**, choose a notification preset or customize the title and body. With the sample request above, `Order #{{order.id}}` becomes **Order #123**. Use `{{title}}`, `{{message}}`, `{{source}}` or `{{time}}` for common fields. Use `{{raw}}` or `{{json}}` only if the entire payload can appear in a notification.
+
+## Sound and notification color
+
+In **Settings → Notification**, turn on **Sound** and tap **Choose local audio**. Pick an audio file using Android’s file picker. Notify remembers read access to the selected file. Keep it on your device and try **Home → Send test notification**. If the file is missing, Notify uses the system sound. Tap **Use system default** to reset the selection. Low notification importance, Do Not Disturb and Android channel settings can silence alerts.
+
+Under **Notification color & LED**, choose white, blue, red or green, or tap **Custom color** to use HEX or RGB. Android controls how notification colors and LEDs appear on your device. The eight app accent colors are independent.
 
 ## Push notifications with Firebase
 
-Notify supports FCM data messages through a separate [Cloudflare Worker and D1 setup guide](https://github.com/zlyvo/notify-worker#readme). On a device with Google Play services, allow notifications and open **Home → FCM**. Enter your Worker HTTPS origin and registration token. Tap **Register device** and copy your device webhook URL from the FCM screen. Send JSON using the Worker’s separate bearer token. Local Server and inbox polling can stay off. Push messages use the same templates and History as local webhooks.
+Notify supports FCM data messages through a separate [Cloudflare Worker and D1 setup guide](https://github.com/zlyvo/notify-worker#readme). On a device with Google Play services, allow notifications and open **Home → FCM**. Enter your Worker HTTPS origin and registration token. Tap **Register device** and copy your device webhook URL from the FCM screen. Send JSON using the Worker’s separate bearer token. The local server can stay off. A progress bar appears while the app registers or disconnects your device. Push messages use the same templates and History as local webhooks.
 
 **Disconnect device** removes the registration from the Worker. Disconnect before uninstalling. The Worker receives the payload and forwards it to Google FCM. Avoid sending sensitive content.
 
 ## Internet delivery
 
 - **Tunnel** — Forward an HTTPS tunnel or reverse proxy to the phone’s local server. Enter its public URL in Network to use it for sharing and sample requests. Entering a URL alone creates no tunnel.
-- **Polling** — Open **Home → Polling → Polling guide**. Enter the HTTPS origin of a compatible inbox server, its read token, route (default `default`) and interval (2–300 seconds). Enable polling. This also starts the local HTTP server, so set a Network token first. The FCM Worker does not provide an inbox. See the [Indonesian setup guide with sample responses and troubleshooting](docs/polling.md).
-
 
 ## Privacy and storage
 
 The local server listens on all network interfaces. Without a token, anyone who can reach it can post notifications. Local HTTP traffic is unencrypted. Use a trusted network and protect public access with HTTPS. Check the sample request before sharing screenshots or clipboard contents because it can include your token.
 
-Notify stores settings and up to 200 history entries, including payloads, in app preferences. Use **History → Clear all** to remove entries. An inbox provider also receives and stores events sent to it.
+Notify stores settings and up to 200 history entries, including payloads, in app preferences. Use **History → Clear all → Delete** to remove all entries. Tap **Cancel** to keep them. Removing one entry also requires confirmation.
 
 ## Build and release
 
@@ -66,7 +70,7 @@ Use JDK 17, Android SDK 35 and Build Tools 34.0.0. The Firebase Android client c
 bash gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 ```
 
-[GitHub Actions](https://github.com/zlyvo/notify/actions/workflows/build.yml) runs tests, lint and builds on pull requests and pushes to `main`. The workflow installs the signed APK on Android 8.0 (API 26) and Android 13 (API 33) emulators, launches Notify and checks Home, Network, Polling, the polling guide, FCM and Settings. Pull requests and builds without a signed APK test the debug build. The Android-preview artifacts include screenshots and UI dumps. API 33 also checks dark mode.
+[GitHub Actions](https://github.com/zlyvo/notify/actions/workflows/build.yml) runs tests, lint and builds on pull requests and pushes to `main`. The workflow installs the signed APK on Android 8.0 (API 26) and Android 13 (API 33) emulators, launches Notify and checks Home, Network, FCM, history confirmation and audio settings. Pull requests and builds without a signed APK test the debug build. The Android-preview artifacts include screenshots and UI dumps. API 33 also checks dark mode.
 
 For a new release, increment both `versionCode` and `versionName` in [app/build.gradle.kts](app/build.gradle.kts). Push to `main` or run the workflow manually on `main`. Both emulator checks and signing must pass before GitHub publishes `v<versionName>` with a SHA-256 checksum. Existing releases are skipped.
 

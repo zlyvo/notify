@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -109,12 +110,18 @@ object NotificationHelper {
             settings.vibrate,
             settings.ledColor
         ).joinToString("|")
-        return WEBHOOK_CHANNEL_PREFIX + Integer.toHexString(fingerprint.hashCode())
+        val custom = if (settings.sound && settings.soundUri.isNotBlank()) "|" + settings.soundUri else ""
+        return WEBHOOK_CHANNEL_PREFIX + Integer.toHexString((fingerprint + custom).hashCode())
     }
 
     fun syncChannel(context: Context, settings: AppSettings): String {
         val nm = context.getSystemService(NotificationManager::class.java)
-        val id = channelId(settings)
+        val audio = settings.soundUri.takeIf { settings.sound && it.startsWith("content://") }
+            ?.let(Uri::parse)?.takeIf { uri ->
+                runCatching { context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { true } == true }
+                    .getOrDefault(false)
+            }
+        val id = channelId(if (audio == null) settings.copy(soundUri = "") else settings)
         if (nm == null) return id
 
         nm.notificationChannels
@@ -140,7 +147,7 @@ object NotificationHelper {
                         .setUsage(AudioAttributes.USAGE_NOTIFICATION)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build()
-                    setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), attrs)
+                    setSound(audio ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), attrs)
                 } else {
                     setSound(null, null)
                 }

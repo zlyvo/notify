@@ -5,21 +5,15 @@ import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings as AndroidSettings
 import android.widget.Toast
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -36,10 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -165,6 +156,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                     repo.update { it.copy(sound = value, preset = "custom") }
                 }
             )
+            if (settings.sound) SoundPicker(settings, repo)
             SwitchRow(
                 title = t.vibration,
                 checked = settings.vibrate,
@@ -181,17 +173,9 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
                 }
             )
 
-            Text(
-                text = t.notificationColorLed,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium
-            )
-            ColorSwatches(
-                selectedHex = settings.ledColor,
-                onSelect = { hex ->
-                    repo.update { it.copy(ledColor = hex, preset = "custom") }
-                }
-            )
+            ColorPicker(t.notificationColorLed, settings.ledColor, ledOptions) { value ->
+                repo.update { it.copy(ledColor = value, preset = "custom") }
+            }
 
             Text(
                 text = t.icon,
@@ -272,31 +256,6 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
         }
 
         item { AboutPanel() }
-    }
-}
-
-@Composable
-private fun ColorSwatches(selectedHex: String, onSelect: (String) -> Unit) {
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        notificationColors.forEach { option ->
-            val selected = selectedHex.equals(option.hex, ignoreCase = true)
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(option.color)
-                    .semantics { contentDescription = option.label }
-                    .border(
-                        width = if (selected) 2.dp else 1.dp,
-                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline,
-                        shape = CircleShape
-                    )
-                    .clickable { onSelect(option.hex) }
-            )
-        }
     }
 }
 
@@ -441,79 +400,5 @@ internal fun NetworkSettings(settings: AppSettings, repo: SettingsRepository) {
         ) {
             Text(t.disableBatteryOptimization)
         }
-    }
-}
-
-@Composable
-internal fun PollingSettings(settings: AppSettings, repo: SettingsRepository) {
-    val t = LocalStrings.current
-    var intervalText by remember(settings.inboxIntervalSec) {
-        mutableStateOf(settings.inboxIntervalSec.toString())
-    }
-
-    Panel(t.inboxPollingPanel) {
-        OutlinedTextField(
-            shape = MaterialTheme.shapes.small,
-            colors = notifyFieldColors(),
-            value = settings.inboxUrl,
-            onValueChange = { value -> repo.update { it.copy(inboxUrl = value.trim()) } },
-            label = { Text(t.inboxUrlLabel) },
-            supportingText = {
-                Text(t.inboxUrlHint)
-            },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            shape = MaterialTheme.shapes.small,
-            colors = notifyFieldColors(),
-            value = settings.inboxToken,
-            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-            onValueChange = { value -> repo.update { it.copy(inboxToken = value.trim()) } },
-            label = { Text(t.inboxTokenLabel) },
-            supportingText = { Text(t.inboxTokenHint) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            shape = MaterialTheme.shapes.small,
-            colors = notifyFieldColors(),
-            value = settings.inboxRoute,
-            onValueChange = { raw ->
-                if (raw.matches(Regex("^[A-Za-z0-9_./-]*$"))) {
-                    repo.update { it.copy(inboxRoute = raw) }
-                }
-            },
-            label = { Text(t.routeLabel) },
-            supportingText = { Text(t.routeHint) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        OutlinedTextField(
-            shape = MaterialTheme.shapes.small,
-            colors = notifyFieldColors(),
-            value = intervalText,
-            onValueChange = { value ->
-                val digits = value.filter { it.isDigit() }.take(3)
-                intervalText = digits
-                digits.toIntOrNull()?.let { seconds ->
-                    if (seconds in 2..300) repo.update { it.copy(inboxIntervalSec = seconds) }
-                }
-            },
-            label = { Text(t.pollIntervalLabel) },
-            supportingText = { Text(t.pollIntervalHint) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-        SwitchRow(
-            title = t.enableInboxPolling,
-            subtitle = t.pollingShared,
-            checked = settings.inboxEnabled,
-            onCheckedChange = { value ->
-                repo.update { it.copy(inboxEnabled = value) }
-            }
-        )
     }
 }

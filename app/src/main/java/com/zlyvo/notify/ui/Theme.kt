@@ -26,7 +26,7 @@ data class AccentOption(
     val hex: String
 )
 
-val notificationColors = listOf(
+private val allColors = listOf(
     AccentOption("lime", "Lime", Color(0xFFB8F45B), "#B8F45B"),
     AccentOption("mint", "Mint", Color(0xFF6BE9BD), "#6BE9BD"),
     AccentOption("sky", "Sky blue", Color(0xFF84D6FF), "#84D6FF"),
@@ -49,11 +49,12 @@ val notificationColors = listOf(
 
 internal val hexPattern = Regex("#[0-9a-fA-F]{6}")
 
-val accentOptions = notificationColors.take(8)
+val accentOptions = allColors.take(8)
+val ledOptions = allColors.filter { it.id in setOf("mono", "blue", "red", "green") }
 
 internal fun resolveAccent(value: String): Color {
     if (hexPattern.matches(value)) return Color(0xFF000000L or value.drop(1).toLong(16))
-    return notificationColors.firstOrNull { it.id == value }?.color ?: accentOptions.first().color
+    return allColors.firstOrNull { it.id == value }?.color ?: accentOptions.first().color
 }
 
 internal fun Color.foreground() = if (luminance() > .18f) Color.Black else Color.White

@@ -53,16 +53,28 @@ tap home Network
 screen network "Custom path"
 adb shell input keyevent 4
 screen after-network "Receive notifications"
-tap after-network Polling
-screen polling "Polling guide"
-tap polling "Polling guide"
-screen guide "/api/inbox/ack"
-adb shell input keyevent 4
-screen after-polling "Receive notifications"
-tap after-polling FCM
+if grep -Fq 'Polling' preview/home.xml; then exit 1; fi
+tap after-network FCM
 screen fcm "Firebase Cloud Messaging"
-tap fcm Settings
+tap fcm Home
+screen test-home "Send test notification"
+tap test-home "Send test notification"
+# Wait for the heads-up notification to leave the history controls unobstructed.
+sleep 6
+tap test-home History
+screen history "Clear all"
+tap history "Clear all"
+screen confirm "Clear all history?"
+tap confirm Cancel
+screen kept "Clear all"
+tap kept "Clear all"
+screen delete "This cannot be undone."
+tap delete Delete
+screen empty "No webhooks yet"
+tap empty Settings
 screen settings "Preset"
+adb shell input swipe 710 1340 710 750 500
+screen audio "Choose local audio"
 if [[ $(adb shell getprop ro.build.version.sdk | tr -d '\r') -ge 29 ]]; then
   adb shell cmd uimode night yes
   launch

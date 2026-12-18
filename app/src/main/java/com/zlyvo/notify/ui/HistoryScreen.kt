@@ -60,6 +60,16 @@ fun HistoryScreen() {
 private fun HistoryList(items: List<HistoryItem>, store: HistoryStore) {
     val t = LocalStrings.current
     var expandedId by remember { mutableStateOf<Long?>(null) }
+    var pendingDelete by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var clearAll by remember { mutableStateOf(false) }
+    pendingDelete?.let { action ->
+        FeedbackSheet(if (clearAll) t.confirmClear else t.confirmDelete,
+            dismiss = { pendingDelete = null },
+            delete = {
+                pendingDelete = null
+                action()
+            })
+    }
     if (items.isEmpty()) {
         Box(
             modifier = Modifier
@@ -104,7 +114,10 @@ private fun HistoryList(items: List<HistoryItem>, store: HistoryStore) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = { store.clear() }) {
+                TextButton(onClick = {
+                    clearAll = true
+                    pendingDelete = { expandedId = null; store.clear() }
+                }) {
                     Text(t.clearAll, color = MaterialTheme.colorScheme.error)
                 }
             }
@@ -120,8 +133,11 @@ private fun HistoryList(items: List<HistoryItem>, store: HistoryStore) {
                             expandedId = if (expandedId == item.id) null else item.id
                         },
                         onDelete = {
-                            if (expandedId == item.id) expandedId = null
-                            store.remove(item.id)
+                            clearAll = false
+                            pendingDelete = {
+                                if (expandedId == item.id) expandedId = null
+                                store.remove(item.id)
+                            }
                         }
                     )
                 }

@@ -64,7 +64,6 @@ import com.zlyvo.notify.data.AppSettings
 import com.zlyvo.notify.data.HistoryItem
 import com.zlyvo.notify.data.HistoryStore
 import com.zlyvo.notify.notify.NotificationHelper
-import com.zlyvo.notify.server.InboxClient
 import com.zlyvo.notify.server.ServerState
 import com.zlyvo.notify.server.WebhookService
 import com.zlyvo.notify.util.Network
@@ -87,9 +86,6 @@ private fun ChannelPage(settings: AppSettings, repo: SettingsRepository, channel
     val lastAt by ServerState.lastAt.collectAsStateWithLifecycle()
     val lastTitle by ServerState.lastTitle.collectAsStateWithLifecycle()
     val lastMessage by ServerState.lastMessage.collectAsStateWithLifecycle()
-    val inboxPolling by ServerState.inboxPolling.collectAsStateWithLifecycle()
-    val inboxError by ServerState.inboxError.collectAsStateWithLifecycle()
-    val inboxLastPoll by ServerState.inboxLastPoll.collectAsStateWithLifecycle()
 
     var addresses by remember { mutableStateOf(Network.cachedIpv4Addresses()) }
     LaunchedEffect(running, settings.port) {
@@ -99,9 +95,6 @@ private fun ChannelPage(settings: AppSettings, repo: SettingsRepository, channel
     val port = if (running) activePort else settings.port
     val localEndpoints = addresses.map { Network.endpointUrl(it, port, settings.endpoint) }
     val customUrl = settings.publicUrl.trim().ifBlank { null }
-    val inboxConfigured = settings.inboxEnabled &&
-        settings.inboxUrl.isNotBlank() && settings.inboxToken.isNotBlank()
-    val inboxWebhookUrl = if (inboxConfigured) InboxClient.webhookUrl(settings.inboxUrl) else null
     val primaryUrl = customUrl ?: localEndpoints.firstOrNull()
 
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -170,14 +163,6 @@ private fun ChannelPage(settings: AppSettings, repo: SettingsRepository, channel
             }
             Text(t.receiveTitle, style = MaterialTheme.typography.titleMedium)
             ChannelCard(Channel.Network, if (running) t.running else t.stopped, running) { select(Channel.Network) }
-            val pollingStatus = when {
-                !settings.inboxEnabled -> t.stopped
-                !inboxConfigured -> t.setup
-                inboxError != null -> t.inboxErrorPrefix + inboxError
-                inboxPolling -> "${t.running} · ${settings.inboxIntervalSec} s"
-                else -> t.inboxWaitingService
-            }
-            ChannelCard(Channel.Polling, pollingStatus, inboxPolling && inboxError == null) { select(Channel.Polling) }
             ChannelCard(Channel.Fcm, if (push != null) t.connected else t.notConnected, push != null) { select(Channel.Fcm) }
             OutlinedButton(onClick = sendTest, modifier = Modifier.fillMaxWidth()) {
                 Text(t.sendTestNotification)
@@ -213,30 +198,6 @@ private fun ChannelPage(settings: AppSettings, repo: SettingsRepository, channel
         Text(channel.title(t), style = MaterialTheme.typography.headlineMedium)
         if (channel == Channel.Fcm) {
             PushPanel()
-            return@Column
-        }
-        if (channel == Channel.Polling) {
-            Text(t.pollingHint, style = MaterialTheme.typography.bodyMedium)
-            PollingGuide()
-            if (inboxConfigured) {
-                ServerPanel {
-                    Text(if (inboxPolling) t.inboxPollingSummary(
-                        settings.inboxRoute.ifBlank { "default" },
-                        settings.inboxIntervalSec.coerceIn(2, 300),
-                        inboxLastPoll?.let { formatTimestamp(it) }
-                    ) else t.inboxWaitingService)
-                    inboxError?.let { Text(t.inboxErrorPrefix + it, color = Color(0xFFFFB4AB)) }
-                    if (!inboxPolling) {
-                        Button(onClick = { withNotificationPermission { WebhookService.start(context) } }) {
-                            Text(t.resumePolling)
-                        }
-                    }
-                }
-            }
-            PollingSettings(settings, repo)
-            inboxWebhookUrl?.let { url ->
-                Panel(t.webhookPublicInbox) { EndpointRow(url) }
-            }
             return@Column
         }
         ServerPanel {
@@ -285,7 +246,6 @@ private fun ChannelPage(settings: AppSettings, repo: SettingsRepository, channel
                     color = Color(0xFFDDDDDE)
                 )
             }
-            if (inboxConfigured) Text(t.pollingShared, style = MaterialTheme.typography.bodySmall)
         }
         NetworkSettings(settings, repo)
         Panel(t.endpoint) {

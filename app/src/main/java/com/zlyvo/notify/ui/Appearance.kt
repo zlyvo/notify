@@ -32,18 +32,25 @@ private fun Color.hex() = "#%06X".format(toArgb() and 0xFFFFFF)
 
 @Composable
 internal fun AccentPicker(selected: String, select: (String) -> Unit) {
+    ColorPicker(LocalStrings.current.accentColor, selected, accentOptions) { hex ->
+        select(accentOptions.firstOrNull { it.hex == hex }?.id ?: hex)
+    }
+}
+
+@Composable
+internal fun ColorPicker(label: String, selected: String, options: List<AccentOption>, select: (String) -> Unit) {
     val t = LocalStrings.current
     var editing by rememberSaveable { mutableStateOf(false) }
     val current = resolveAccent(selected)
     val palette = MaterialTheme.colorScheme
-    val preset = accentOptions.firstOrNull { it.color == current }
+    val preset = options.firstOrNull { it.color == current }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(t.accentColor, Modifier.weight(1f))
+        Text(label, Modifier.weight(1f))
         Text(preset?.label ?: current.hex(), style = MaterialTheme.typography.bodyMedium,
             color = palette.onSurfaceVariant)
     }
     Column(Modifier.selectableGroup()) {
-        accentOptions.chunked(4).forEach { row ->
+        options.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { option ->
                     val active = option == preset
@@ -51,7 +58,7 @@ internal fun AccentPicker(selected: String, select: (String) -> Unit) {
                         Modifier.weight(1f).height(50.dp)
                             .semantics { contentDescription = option.label }
                             .selectable(active, role = androidx.compose.ui.semantics.Role.RadioButton) {
-                                select(option.id)
+                                select(option.hex)
                             },
                         contentAlignment = Alignment.Center
                     ) {

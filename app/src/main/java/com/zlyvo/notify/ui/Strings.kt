@@ -23,17 +23,11 @@ class AppStrings(val language: String) {
         "Enable the server so this device can receive webhooks from the network.",
         "Aktifkan server agar perangkat ini bisa menerima webhook dari jaringan."
     )
-    val inboxWaitingService = s(
-        "Inbox polling waiting for service to start",
-        "Inbox polling menunggu service berjalan"
-    )
-    val inboxErrorPrefix = s("Inbox error: ", "Error inbox: ")
     val endpoint = "Endpoint"
     val noLanHint = s(
         "No LAN address. Connect the device to the same Wi-Fi as the webhook sender, or fill in public URL below.",
         "Tidak ada alamat LAN. Hubungkan perangkat ke Wi-Fi yang sama dengan pengirim webhook, atau isi URL publik di bawah."
     )
-    val webhookPublicInbox = s("Public webhook (inbox)", "Webhook publik (inbox)")
     val customPublicUrl = s("Custom / public URL", "URL custom / publik")
     val localUrl = s("Local URL", "URL lokal")
     val tokenActiveHint = s(
@@ -85,7 +79,7 @@ class AppStrings(val language: String) {
     )
     val batteryAlreadyDisabled = s("Battery optimization is already disabled", "Optimasi baterai sudah dinonaktifkan")
     val disableBatteryOptimization = s("Disable battery optimization", "Nonaktifkan optimasi baterai")
-    val pushHint = s("Receive push notifications without running the local server or polling. Requires Google Play services.", "Terima notifikasi tanpa server lokal atau polling. Memerlukan Google Play services.")
+    val pushHint = s("Receive push notifications without running the local server. Requires Google Play services.", "Terima notifikasi tanpa server lokal. Memerlukan Google Play services.")
     val pushUnavailable = s("Firebase is not configured in this build.", "Firebase belum dikonfigurasi di versi ini.")
     val pushRegistration = s("Registration token", "Token pendaftaran")
     val pushRegistered = s("Push registered · FCM", "Push terdaftar · FCM")
@@ -94,39 +88,12 @@ class AppStrings(val language: String) {
     val pushUnauthorized = s("Check the registration token.", "Periksa token pendaftaran.")
     val pushUrlError = s("Enter the HTTPS Worker origin without a path.", "Masukkan URL HTTPS Worker tanpa path.")
     val pushError = s("Check the Worker URL, network and Google Play services.", "Periksa URL Worker, jaringan dan Google Play services.")
-    val inboxPollingPanel = "Inbox (polling)"
     val network = s("Network", "Jaringan")
     val receiveTitle = s("Receive notifications", "Terima notifikasi")
     val networkHint = s("Send directly over the same Wi-Fi.", "Kirim langsung lewat Wi-Fi yang sama.")
-    val pollingHint = s("Check a web inbox at regular intervals.", "Cek pesan di server secara berkala.")
     val fcmHint = s("Receive push messages over the internet.", "Terima pesan langsung lewat internet.")
     val notConnected = s("Not connected", "Belum terhubung")
     val connected = s("Connected", "Terhubung")
-    val setup = s("Setup needed", "Perlu pengaturan")
-    val pollingGuide = s("Polling guide", "Panduan polling")
-    val guideSteps = listOf(
-        s("Use a server that stores messages and supports GET /api/inbox and POST /api/inbox/ack. The Notify FCM Worker only supports push.",
-          "Siapkan server penyimpan pesan yang mendukung GET /api/inbox dan POST /api/inbox/ack. Worker FCM Notify hanya mendukung push."),
-        s("Enter the server HTTPS address and its inbox token. Start with route default and an interval of 5 seconds.",
-          "Isi alamat HTTPS server dan token inbox dari pengelola server. Mulai dengan rute default dan interval 5 detik."),
-        s("Enable polling. Send a message to the same route on your server. Check the last poll time and open History to see the message.",
-          "Aktifkan polling. Kirim pesan ke rute yang sama di server. Cek waktu pemeriksaan terakhir dan buka Riwayat untuk melihat pesan.")
-    )
-    val pollingShared = s("Polling also starts the local server. Set a Network token first. Stopping the server pauses polling.",
-        "Polling juga menyalakan server lokal. Atur token di Jaringan dahulu. Mematikan server menjeda polling.")
-    val resumePolling = s("Resume polling", "Lanjutkan polling")
-    val enableInboxPolling = s("Enable inbox polling", "Aktifkan polling inbox")
-    val inboxUrlLabel = "Inbox URL"
-    val inboxUrlHint = s("Example: https://inbox.example.com", "Contoh: https://inbox.example.com")
-    val inboxTokenLabel = "Inbox token"
-    val inboxTokenHint = s("Use the read token from your inbox server.", "Pakai token baca dari server inbox.")
-    val routeLabel = "Route"
-    val routeHint = s(
-        "Default: default. Supports multi-segment, e.g. order/paid",
-        "Default: default. Bisa juga multi-segmen, mis. order/paid"
-    )
-    val pollIntervalLabel = s("Polling interval (seconds)", "Interval polling (detik)")
-    val pollIntervalHint = s("2 - 300 seconds", "2 - 300 detik")
     val notificationPanel = s("Notification", "Notifikasi")
     val preset = "Preset"
     val titleTemplate = "Title template"
@@ -174,6 +141,15 @@ class AppStrings(val language: String) {
         "Enable the server and send a request to the endpoint in Home → Network.",
         "Aktifkan server lalu kirim request ke endpoint di Beranda → Jaringan."
     )
+    val confirmClear = s("Clear all history?", "Hapus semua riwayat?")
+    val confirmDelete = s("Delete this entry?", "Hapus entri ini?")
+    val irreversible = s("This cannot be undone.", "Tindakan ini tidak dapat dibatalkan.")
+    val connecting = s("Registering device…", "Mendaftarkan perangkat…")
+    val disconnecting = s("Disconnecting device…", "Memutuskan perangkat…")
+    val chooseSound = s("Choose local audio", "Pilih audio lokal")
+    val defaultSound = s("System default", "Bawaan sistem")
+    val resetSound = s("Use system default", "Gunakan bawaan sistem")
+    val audioError = s("Cannot open this audio file. Choose another file.", "Audio tidak dapat dibuka. Pilih file lain.")
     val clearAll = s("Clear all", "Hapus semua")
     val notNotifiedSuffix = s(" · not notified", " · tidak dinotifikasi")
     val webhookPayloadLabel = s("Webhook payload", "Payload webhook")
@@ -183,19 +159,6 @@ class AppStrings(val language: String) {
         id -> "$count notifikasi"
         count == 1 -> "1 notification"
         else -> "$count notifications"
-    }
-
-    fun inboxPollingSummary(route: String, interval: Int, lastPoll: String?): String {
-        val base = s(
-            "Inbox polling active · route $route · every ${interval}s",
-            "Inbox polling aktif · route $route · tiap ${interval}s"
-        )
-        val suffix = if (lastPoll != null) {
-            s(" · last poll $lastPoll", " · poll terakhir $lastPoll")
-        } else {
-            s(" · waiting for first poll", " · menunggu poll pertama")
-        }
-        return base + suffix
     }
 
     fun fromLabel(source: String): String = s("from $source", "dari $source")
