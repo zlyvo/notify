@@ -29,7 +29,17 @@ screen() {
     fi
     # Check the initial viewport first, then scroll in short steps on smaller screens.
     if [[ ${3:-} == scroll ]]; then
-      adb shell input swipe 400 1180 400 940 650
+      # API 26 can keep its native display size despite the wm override.
+      python3 - "preview/$name.xml" <<'PYTHON'
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+home = ET.parse(sys.argv[1]).find(".//node[@text='Home']")
+left, top, right, bottom = map(int, re.findall(r'\d+', home.attrib['bounds']))
+x = str(left // 2)
+subprocess.run(['adb', 'shell', 'input', 'swipe', x, str(top * 3 // 4), x, str(top // 3), '700'], check=True)
+PYTHON
     fi
   done
   echo "Missing $label on $name"
