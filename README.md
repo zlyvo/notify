@@ -6,14 +6,14 @@
 
 <p align="center">Turn webhooks into notifications on Android 8.0 and later.</p>
 
-Notify runs a small HTTP server on your phone. Send a request from another device on the same network or connect a compatible inbox to receive events over the internet. Customize the title, message, sound and icon for incoming notifications.
+Choose a delivery method from **Home**. **Network** accepts requests over local Wi-Fi, **Polling** checks a compatible inbox periodically, and **FCM** receives push messages over the internet. Customize the title, message, sound and icon for incoming notifications.
 
 ## Getting started
 
 1. Install the signed APK from [Releases](https://github.com/zlyvo/notify/releases/latest). Allow notifications when Android asks.
-2. Open **Settings → Server** and set a token. Keep the default port and path for the example below.
-3. Turn on **Server** in **Home**. Tap **Send test notification** to check notification permissions.
-4. Copy the local address under **Endpoint**. From another device on the same trusted Wi-Fi network, replace the example address and token below and run the command.
+2. Open **Home → Network** and set a token. Keep the default port and path for the example below.
+3. Turn on **Server** in **Network**. From Home, tap **Send test notification** to check notification permissions.
+4. Copy the local address under **Network → Endpoint**. From another device on the same trusted Wi-Fi network, replace the example address and token below and run the command.
 5. Open **History** and tap the new entry to inspect its payload.
 
 ```sh
@@ -23,13 +23,13 @@ curl 'http://192.168.1.10:8080/webhook' \
   -d '{"title":"Order received","message":"Ready to pack","order":{"id":123}}'
 ```
 
-English is the default. To switch to Indonesian, open **Settings → Appearance → Language**. Under **Appearance**, choose a preset or tap **Custom color**. Enter a six-digit HEX value such as `#00A8B5` or adjust the red, green and blue sliders. Tap **Apply** to save the preview. The notification LED color is configured separately.
+English is the default. To switch to Indonesian, open **Settings → Appearance → Language**. Under **Appearance**, choose one of eight accent colors or tap **Custom color**. Enter a six-digit HEX value such as `#00A8B5` or adjust the red, green and blue sliders. Tap **Apply** to save the preview. The notification LED color is configured separately.
 
 ## Webhook endpoints
 
 | Request | Behavior |
 | --- | --- |
-| `POST /webhook` | Accepts JSON, form data or plain text up to 1 MiB. Change the path in Settings. |
+| `POST /webhook` | Accepts JSON, form data or plain text up to 1 MiB. Change the path in Network. |
 | `POST /` | Accepts the same payload and requires the same token. |
 | `GET /health` or `GET /healthz` | Returns the listening port and configured path. |
 | `OPTIONS` | Handles CORS preflight requests. |
@@ -38,18 +38,19 @@ Use `X-Webhook-Token` or `Authorization: Bearer <token>` for authenticated reque
 
 ## Notification templates
 
-In **Settings**, choose a preset or customize the title and body. With the sample request above, `Order #{{order.id}}` becomes **Order #123**. Use `{{title}}`, `{{message}}`, `{{source}}` or `{{time}}` for common fields. Use `{{raw}}` or `{{json}}` only if the entire payload can appear in a notification.
+In **Settings**, choose one of eight accent colors or customize the title and body. With the sample request above, `Order #{{order.id}}` becomes **Order #123**. Use `{{title}}`, `{{message}}`, `{{source}}` or `{{time}}` for common fields. Use `{{raw}}` or `{{json}}` only if the entire payload can appear in a notification.
 
 ## Push notifications with Firebase
 
-Notify 1.1.0 supports FCM data messages through a separate [Cloudflare Worker and D1 setup guide](https://github.com/zlyvo/notify-worker#readme). On a device with Google Play services, allow notifications and open **Settings → Firebase Cloud Messaging**. Enter your Worker HTTPS origin and registration token. Tap **Register device** and copy your device webhook URL from Home. Send JSON using the Worker’s separate bearer token. Local Server and inbox polling can stay off. Push messages use the same templates and History as local webhooks.
+Notify supports FCM data messages through a separate [Cloudflare Worker and D1 setup guide](https://github.com/zlyvo/notify-worker#readme). On a device with Google Play services, allow notifications and open **Home → FCM**. Enter your Worker HTTPS origin and registration token. Tap **Register device** and copy your device webhook URL from the FCM screen. Send JSON using the Worker’s separate bearer token. Local Server and inbox polling can stay off. Push messages use the same templates and History as local webhooks.
 
 **Disconnect device** removes the registration from the Worker. Disconnect before uninstalling. The Worker receives the payload and forwards it to Google FCM. Avoid sending sensitive content.
 
 ## Internet delivery
 
-- **Tunnel** — Forward an HTTPS tunnel or reverse proxy to the phone’s local server. Enter its public URL in Settings to use it for sharing and sample requests. Entering a URL alone creates no tunnel.
-- **Inbox** — In **Settings → Inbox (polling)**, enable polling and enter your compatible server’s HTTPS base URL, inbox token and route. The default route is `default` and the interval is five seconds. Keep **Server** running. Send events to the server’s `/api/webhook`. Notify polls `GET /api/inbox` and acknowledges events with `POST /api/inbox/ack`.
+- **Tunnel** — Forward an HTTPS tunnel or reverse proxy to the phone’s local server. Enter its public URL in Network to use it for sharing and sample requests. Entering a URL alone creates no tunnel.
+- **Polling** — Open **Home → Polling → Polling guide**. Enter the HTTPS origin of a compatible inbox server, its read token, route (default `default`) and interval (2–300 seconds). Enable polling. This also starts the local HTTP server, so set a Network token first. The FCM Worker does not provide an inbox. See the [Indonesian setup guide with sample responses and troubleshooting](docs/polling.md).
+
 
 ## Privacy and storage
 
@@ -65,7 +66,7 @@ Use JDK 17, Android SDK 35 and Build Tools 34.0.0. The Firebase Android client c
 bash gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
 ```
 
-[GitHub Actions](https://github.com/zlyvo/notify/actions/workflows/build.yml) runs tests, lint and builds on pull requests and pushes to `main`. The workflow installs the signed APK on Android 8.0 (API 26) and Android 13 (API 33) emulators, launches Notify and checks Home and Settings. Pull requests and builds without a signed APK test the debug build. The Android-preview artifacts include screenshots and UI dumps. API 33 also checks dark mode.
+[GitHub Actions](https://github.com/zlyvo/notify/actions/workflows/build.yml) runs tests, lint and builds on pull requests and pushes to `main`. The workflow installs the signed APK on Android 8.0 (API 26) and Android 13 (API 33) emulators, launches Notify and checks Home, Network, Polling, the polling guide, FCM and Settings. Pull requests and builds without a signed APK test the debug build. The Android-preview artifacts include screenshots and UI dumps. API 33 also checks dark mode.
 
 For a new release, increment both `versionCode` and `versionName` in [app/build.gradle.kts](app/build.gradle.kts). Push to `main` or run the workflow manually on `main`. Both emulator checks and signing must pass before GitHub publishes `v<versionName>` with a SHA-256 checksum. Existing releases are skipped.
 

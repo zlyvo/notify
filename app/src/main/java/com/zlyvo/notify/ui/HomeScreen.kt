@@ -1,5 +1,8 @@
 package com.zlyvo.notify.ui
 
+import androidx.compose.runtime.key
+import com.zlyvo.notify.data.SettingsRepository
+import com.zlyvo.notify.push.Push
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -69,7 +72,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun HomeScreen(settings: AppSettings) {
+internal fun HomeScreen(settings: AppSettings, repo: SettingsRepository, channel: Channel?, select: (Channel?) -> Unit) {
+    key(channel) { ChannelPage(settings, repo, channel, select) }
+}
+
+@Composable
+private fun ChannelPage(settings: AppSettings, repo: SettingsRepository, channel: Channel?, select: (Channel?) -> Unit) {
     val context = LocalContext.current
     val t = LocalStrings.current
     val running by ServerState.running.collectAsStateWithLifecycle()
@@ -85,6 +93,7 @@ fun HomeScreen(settings: AppSettings) {
 
     var addresses by remember { mutableStateOf(Network.cachedIpv4Addresses()) }
     LaunchedEffect(running, settings.port) {
+        if (channel != Channel.Network) return@LaunchedEffect
         addresses = withContext(Dispatchers.IO) { Network.ipv4Addresses() }
     }
     val port = if (running) activePort else settings.port
@@ -93,7 +102,7 @@ fun HomeScreen(settings: AppSettings) {
     val inboxConfigured = settings.inboxEnabled &&
         settings.inboxUrl.isNotBlank() && settings.inboxToken.isNotBlank()
     val inboxWebhookUrl = if (inboxConfigured) InboxClient.webhookUrl(settings.inboxUrl) else null
-    val primaryUrl = inboxWebhookUrl ?: customUrl ?: localEndpoints.firstOrNull()
+    val primaryUrl = customUrl ?: localEndpoints.firstOrNull()
 
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -152,17 +161,83 @@ fun HomeScreen(settings: AppSettings) {
             .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(painterResource(R.drawable.ic_notify_bell), null,
-                Modifier.size(38.dp).clip(CircleShape).background(Coal).padding(8.dp), tint = Color.White)
-            Text(t.appTitle, style = MaterialTheme.typography.titleLarge)
-        }
-        val push by com.zlyvo.notify.push.Push.device.collectAsStateWithLifecycle()
-        push?.let { device ->
-            Panel(t.pushRegistered) {
-                EndpointRow(device.webhook)
-                Text(t.pushHint, style = MaterialTheme.typography.bodySmall)
+        val push by Push.device.collectAsStateWithLifecycle()
+        if (channel == null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(painterResource(R.drawable.ic_notify_bell), null,
+                    Modifier.size(38.dp).clip(CircleShape).background(Coal).padding(8.dp), tint = Color.White)
+                Text(t.appTitle, style = MaterialTheme.typography.titleLarge)
             }
+            Text(t.receiveTitle, style = MaterialTheme.typography.titleMedium)
+            ChannelCard(Channel.Network, if (running) t.running else t.stopped, running) { select(Channel.Network) }
+            val pollingStatus = when {
+                !settings.inboxEnabled -> t.stopped
+                !inboxConfigured -> t.setup
+                inboxError != null -> t.inboxErrorPrefix + inboxError
+                inboxPolling -> "${t.running} · ${settings.inboxIntervalSec} s"
+                else -> t.inboxWaitingService
+            }
+            ChannelCard(Channel.Polling, pollingStatus, inboxPolling && inboxError == null) { select(Channel.Polling) }
+            ChannelCard(Channel.Fcm, if (push != null) t.connected else t.notConnected, push != null) { select(Channel.Fcm) }
+            OutlinedButton(onClick = sendTest, modifier = Modifier.fillMaxWidth()) {
+                Text(t.sendTestNotification)
+            }
+            Panel(t.activity) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Stat(t.received, requests.toString(), Modifier.weight(1f))
+                    Stat(t.last, lastAt?.let { formatTimestamp(it) } ?: "-", Modifier.weight(1f))
+                }
+                lastTitle?.let { title ->
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                lastMessage?.let { message ->
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            return@Column
+        }
+
+        TextButton(onClick = { select(null) }) { Text("‹  ${t.tabHome}") }
+        Text(channel.title(t), style = MaterialTheme.typography.headlineMedium)
+        if (channel == Channel.Fcm) {
+            PushPanel()
+            return@Column
+        }
+        if (channel == Channel.Polling) {
+            Text(t.pollingHint, style = MaterialTheme.typography.bodyMedium)
+            PollingGuide()
+            if (inboxConfigured) {
+                ServerPanel {
+                    Text(if (inboxPolling) t.inboxPollingSummary(
+                        settings.inboxRoute.ifBlank { "default" },
+                        settings.inboxIntervalSec.coerceIn(2, 300),
+                        inboxLastPoll?.let { formatTimestamp(it) }
+                    ) else t.inboxWaitingService)
+                    inboxError?.let { Text(t.inboxErrorPrefix + it, color = Color(0xFFFFB4AB)) }
+                    if (!inboxPolling) {
+                        Button(onClick = { withNotificationPermission { WebhookService.start(context) } }) {
+                            Text(t.resumePolling)
+                        }
+                    }
+                }
+            }
+            PollingSettings(settings, repo)
+            inboxWebhookUrl?.let { url ->
+                Panel(t.webhookPublicInbox) { EndpointRow(url) }
+            }
+            return@Column
         }
         ServerPanel {
             val colors = MaterialTheme.colorScheme
@@ -210,46 +285,17 @@ fun HomeScreen(settings: AppSettings) {
                     color = Color(0xFFDDDDDE)
                 )
             }
-            if (inboxConfigured) {
-                Text(
-                    text = if (inboxPolling) {
-                        t.inboxPollingSummary(
-                            route = settings.inboxRoute.ifBlank { "default" },
-                            interval = settings.inboxIntervalSec.coerceIn(2, 300),
-                            lastPoll = inboxLastPoll?.let { formatTimestamp(it) }
-                        )
-                    } else {
-                        t.inboxWaitingService
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFDDDDDE)
-                )
-                inboxError?.let { message ->
-                    Text(
-                        text = t.inboxErrorPrefix + message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFFFB4AB)
-                    )
-                }
-            }
+            if (inboxConfigured) Text(t.pollingShared, style = MaterialTheme.typography.bodySmall)
         }
-
+        NetworkSettings(settings, repo)
         Panel(t.endpoint) {
-            if (inboxWebhookUrl == null && customUrl == null && localEndpoints.isEmpty()) {
+            if (customUrl == null && localEndpoints.isEmpty()) {
                 Text(
                     text = t.noLanHint,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
-                if (inboxWebhookUrl != null) {
-                    Text(
-                        text = t.webhookPublicInbox,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    EndpointRow(inboxWebhookUrl)
-                }
                 if (customUrl != null) {
                     Text(
                         text = t.customPublicUrl,
@@ -268,7 +314,7 @@ fun HomeScreen(settings: AppSettings) {
                     }
                     localEndpoints.forEach { url -> EndpointRow(url) }
                 }
-                if (settings.token.isNotBlank() && inboxWebhookUrl == null) {
+                if (settings.token.isNotBlank()) {
                     Text(
                         text = t.tokenActiveHint,
                         style = MaterialTheme.typography.bodySmall,
@@ -282,12 +328,6 @@ fun HomeScreen(settings: AppSettings) {
                     Text(t.shareEndpoint)
                 }
             }
-            Button(
-                onClick = sendTest,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(t.sendTestNotification)
-            }
         }
 
         Panel(t.sampleRequest) {
@@ -295,7 +335,7 @@ fun HomeScreen(settings: AppSettings) {
             val curl = buildString {
                 append("curl -X POST \"").append(sampleUrl).append("\" \\\n")
                 append("  -H \"Content-Type: application/json\" \\\n")
-                if (settings.token.isNotBlank() && inboxWebhookUrl == null) {
+                if (settings.token.isNotBlank()) {
                     append("  -H \"X-Webhook-Token: ").append(settings.token).append("\" \\\n")
                 }
                 append("  -d '{\"title\":\"Hello\",\"message\":\"From the web\"}'")
@@ -326,31 +366,6 @@ fun HomeScreen(settings: AppSettings) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-
-        Panel(t.activity) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Stat(t.received, requests.toString(), Modifier.weight(1f))
-                Stat(t.last, lastAt?.let { formatTimestamp(it) } ?: "-", Modifier.weight(1f))
-            }
-            lastTitle?.let { title ->
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            lastMessage?.let { message ->
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
         }
     }
 }

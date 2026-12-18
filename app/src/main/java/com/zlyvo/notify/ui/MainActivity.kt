@@ -103,6 +103,7 @@ fun NotifyApp(repo: SettingsRepository) {
     val settings by repo.settings.collectAsStateWithLifecycle()
     val running by ServerState.running.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.Home.name) }
+    var channel by rememberSaveable { mutableStateOf<Channel?>(null) }
     val current = Tab.entries.firstOrNull { it.name == tab } ?: Tab.Home
     val t = LocalStrings.current
 
@@ -132,13 +133,17 @@ fun NotifyApp(repo: SettingsRepository) {
 
     val state = rememberSaveableStateHolder()
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    BackHandler(current != Tab.Home) { tab = Tab.Home.name }
+    BackHandler(current != Tab.Home || channel != null) {
+        channel = null
+        tab = Tab.Home.name
+    }
     Scaffold(
         modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (!keyboard) {
                 TabBar(listOf(t.tabHome, t.tabHistory, t.tabSettings), current.ordinal) {
+                    if (it == Tab.Home.ordinal) channel = null
                     tab = Tab.entries[it].name
                 }
             }
@@ -156,7 +161,7 @@ fun NotifyApp(repo: SettingsRepository) {
         ) { page ->
             state.SaveableStateProvider(page.name) {
                 when (page) {
-                    Tab.Home -> HomeScreen(settings)
+                    Tab.Home -> HomeScreen(settings, repo, channel) { channel = it }
                     Tab.History -> HistoryScreen()
                     Tab.Settings -> SettingsScreen(settings, repo)
                 }
@@ -188,7 +193,7 @@ private fun TabBar(tabs: List<String>, current: Int, select: (Int) -> Unit) {
                     val tint = if (active) palette.onSurface else palette.onSurfaceVariant
                     Column(Modifier.weight(1f).selectable(active,
                         interactionSource = remember { MutableInteractionSource() }, indication = null,
-                        role = Role.Tab) { if (!active) select(index) }.padding(vertical = 4.dp),
+                        role = Role.Tab) { select(index) }.padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
                             Glyph(icons[index], if (active) 23 else 20, tint)

@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.dp
 import com.zlyvo.notify.data.AppSettings
 import com.zlyvo.notify.data.SettingsRepository
 import com.zlyvo.notify.notify.NotificationHelper
-import com.zlyvo.notify.server.WebhookService
 
 private data class NotificationPreset(
     val id: String,
@@ -70,200 +69,12 @@ private val presets = listOf(
 fun SettingsScreen(settings: AppSettings, repo: SettingsRepository) {
     val context = LocalContext.current
     val t = LocalStrings.current
-    var portText by remember(settings.port) { mutableStateOf(settings.port.toString()) }
-    val portValue = portText.toIntOrNull()
-    val portValid = portValue != null && portValue in 1024..65535
-    var intervalText by remember(settings.inboxIntervalSec) {
-        mutableStateOf(settings.inboxIntervalSec.toString())
-    }
-
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item { Text(t.tabSettings, style = MaterialTheme.typography.headlineMedium) }
-        item {
-        Panel(t.server) {
-            OutlinedTextField(
-                shape = MaterialTheme.shapes.small,
-                colors = notifyFieldColors(),
-                value = portText,
-                onValueChange = { value ->
-                    val digits = value.filter { it.isDigit() }.take(5)
-                    portText = digits
-                    digits.toIntOrNull()?.let { port ->
-                        if (port in 1024..65535) repo.update { it.copy(port = port) }
-                    }
-                },
-                label = { Text(t.port) },
-                isError = !portValid,
-                supportingText = {
-                    Text(if (portValid) t.portRange else t.invalidPort)
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                shape = MaterialTheme.shapes.small,
-                colors = notifyFieldColors(),
-                value = settings.path,
-                onValueChange = { raw ->
-                    val prefixed = if (raw.startsWith("/")) raw else "/$raw"
-                    if (prefixed.matches(Regex("^/[A-Za-z0-9_./~-]*$"))) {
-                        repo.update { it.copy(path = prefixed) }
-                    }
-                },
-                label = { Text(t.customPath) },
-                supportingText = { Text(t.customPathHint) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                shape = MaterialTheme.shapes.small,
-                colors = notifyFieldColors(),
-                value = settings.publicUrl,
-                onValueChange = { value -> repo.update { it.copy(publicUrl = value.trim()) } },
-                label = { Text(t.customPublicUrlLabel) },
-                supportingText = {
-                    Text(t.customPublicUrlHint)
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                shape = MaterialTheme.shapes.small,
-                colors = notifyFieldColors(),
-                value = settings.token,
-                onValueChange = { value -> repo.update { it.copy(token = value) } },
-                label = { Text(t.tokenOptional) },
-                supportingText = {
-                    Text(t.tokenHint)
-                },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            SwitchRow(
-                title = t.autoStartOnBoot,
-                subtitle = t.autoStartOnBootHint,
-                checked = settings.autoStart,
-                onCheckedChange = { value -> repo.update { it.copy(autoStart = value) } }
-            )
-            OutlinedButton(
-                onClick = {
-                    val powerManager = context.getSystemService(PowerManager::class.java)
-                    val ignoring = powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
-                    if (ignoring) {
-                        Toast.makeText(
-                            context,
-                            t.batteryAlreadyDisabled,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    } else {
-                        runCatching {
-                            context.startActivity(
-                                Intent(
-                                    AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                                    Uri.parse("package:${context.packageName}")
-                                )
-                            )
-                        }.onFailure {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                                )
-                            }
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(t.disableBatteryOptimization)
-            }
-        }
-        }
-
-        item {
-            PushPanel()
-        }
-
-        item {
-        Panel(t.inboxPollingPanel) {
-            Text(
-                text = t.inboxPollingDescription,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SwitchRow(
-                title = t.enableInboxPolling,
-                subtitle = t.enableInboxPollingHint,
-                checked = settings.inboxEnabled,
-                onCheckedChange = { value ->
-                    val next = repo.update { it.copy(inboxEnabled = value) }
-                    if (value && next.inboxUrl.isNotBlank() && next.inboxToken.isNotBlank()) {
-                        runCatching { WebhookService.start(context) }
-                    }
-                }
-            )
-            OutlinedTextField(
-                shape = MaterialTheme.shapes.small,
-                colors = notifyFieldColors(),
-                value = settings.inboxUrl,
-                onValueChange = { value -> repo.update { it.copy(inboxUrl = value.trim()) } },
-                label = { Text(t.inboxUrlLabel) },
-                supportingText = {
-                    Text(t.inboxUrlHint)
-                },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                shape = MaterialTheme.shapes.small,
-                colors = notifyFieldColors(),
-                value = settings.inboxToken,
-                onValueChange = { value -> repo.update { it.copy(inboxToken = value.trim()) } },
-                label = { Text(t.inboxTokenLabel) },
-                supportingText = { Text(t.inboxTokenHint) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                shape = MaterialTheme.shapes.small,
-                colors = notifyFieldColors(),
-                value = settings.inboxRoute,
-                onValueChange = { raw ->
-                    if (raw.matches(Regex("^[A-Za-z0-9_./-]*$"))) {
-                        repo.update { it.copy(inboxRoute = raw) }
-                    }
-                },
-                label = { Text(t.routeLabel) },
-                supportingText = { Text(t.routeHint) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                shape = MaterialTheme.shapes.small,
-                colors = notifyFieldColors(),
-                value = intervalText,
-                onValueChange = { value ->
-                    val digits = value.filter { it.isDigit() }.take(3)
-                    intervalText = digits
-                    digits.toIntOrNull()?.let { seconds ->
-                        if (seconds in 2..300) repo.update { it.copy(inboxIntervalSec = seconds) }
-                    }
-                },
-                label = { Text(t.pollIntervalLabel) },
-                supportingText = { Text(t.pollIntervalHint) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-        }
-
         item {
         Panel(t.notificationPanel) {
             Text(
@@ -470,7 +281,7 @@ private fun ColorSwatches(selectedHex: String, onSelect: (String) -> Unit) {
         modifier = Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        accentOptions.forEach { option ->
+        notificationColors.forEach { option ->
             val selected = selectedHex.equals(option.hex, ignoreCase = true)
             Box(
                 modifier = Modifier
@@ -521,6 +332,188 @@ private fun SwitchRow(
                 uncheckedTrackColor = MaterialTheme.colorScheme.background,
                 uncheckedBorderColor = MaterialTheme.colorScheme.outline
             )
+        )
+    }
+}
+
+@Composable
+internal fun NetworkSettings(settings: AppSettings, repo: SettingsRepository) {
+    val context = LocalContext.current
+    val t = LocalStrings.current
+    var portText by remember(settings.port) { mutableStateOf(settings.port.toString()) }
+    val portValue = portText.toIntOrNull()
+    val portValid = portValue != null && portValue in 1024..65535
+    Panel(t.server) {
+        OutlinedTextField(
+            shape = MaterialTheme.shapes.small,
+            colors = notifyFieldColors(),
+            value = portText,
+            onValueChange = { value ->
+                val digits = value.filter { it.isDigit() }.take(5)
+                portText = digits
+                digits.toIntOrNull()?.let { port ->
+                    if (port in 1024..65535) repo.update { it.copy(port = port) }
+                }
+            },
+            label = { Text(t.port) },
+            isError = !portValid,
+            supportingText = {
+                Text(if (portValid) t.portRange else t.invalidPort)
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            shape = MaterialTheme.shapes.small,
+            colors = notifyFieldColors(),
+            value = settings.path,
+            onValueChange = { raw ->
+                val prefixed = if (raw.startsWith("/")) raw else "/$raw"
+                if (prefixed.matches(Regex("^/[A-Za-z0-9_./~-]*$"))) {
+                    repo.update { it.copy(path = prefixed) }
+                }
+            },
+            label = { Text(t.customPath) },
+            supportingText = { Text(t.customPathHint) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            shape = MaterialTheme.shapes.small,
+            colors = notifyFieldColors(),
+            value = settings.publicUrl,
+            onValueChange = { value -> repo.update { it.copy(publicUrl = value.trim()) } },
+            label = { Text(t.customPublicUrlLabel) },
+            supportingText = {
+                Text(t.customPublicUrlHint)
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            shape = MaterialTheme.shapes.small,
+            colors = notifyFieldColors(),
+            value = settings.token,
+            onValueChange = { value -> repo.update { it.copy(token = value) } },
+            label = { Text(t.tokenOptional) },
+            supportingText = {
+                Text(t.tokenHint)
+            },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        SwitchRow(
+            title = t.autoStartOnBoot,
+            subtitle = t.autoStartOnBootHint,
+            checked = settings.autoStart,
+            onCheckedChange = { value -> repo.update { it.copy(autoStart = value) } }
+        )
+        OutlinedButton(
+            onClick = {
+                val powerManager = context.getSystemService(PowerManager::class.java)
+                val ignoring = powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
+                if (ignoring) {
+                    Toast.makeText(
+                        context,
+                        t.batteryAlreadyDisabled,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    runCatching {
+                        context.startActivity(
+                            Intent(
+                                AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.parse("package:${context.packageName}")
+                            )
+                        )
+                    }.onFailure {
+                        runCatching {
+                            context.startActivity(
+                                Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                            )
+                        }
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(t.disableBatteryOptimization)
+        }
+    }
+}
+
+@Composable
+internal fun PollingSettings(settings: AppSettings, repo: SettingsRepository) {
+    val t = LocalStrings.current
+    var intervalText by remember(settings.inboxIntervalSec) {
+        mutableStateOf(settings.inboxIntervalSec.toString())
+    }
+
+    Panel(t.inboxPollingPanel) {
+        OutlinedTextField(
+            shape = MaterialTheme.shapes.small,
+            colors = notifyFieldColors(),
+            value = settings.inboxUrl,
+            onValueChange = { value -> repo.update { it.copy(inboxUrl = value.trim()) } },
+            label = { Text(t.inboxUrlLabel) },
+            supportingText = {
+                Text(t.inboxUrlHint)
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            shape = MaterialTheme.shapes.small,
+            colors = notifyFieldColors(),
+            value = settings.inboxToken,
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            onValueChange = { value -> repo.update { it.copy(inboxToken = value.trim()) } },
+            label = { Text(t.inboxTokenLabel) },
+            supportingText = { Text(t.inboxTokenHint) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            shape = MaterialTheme.shapes.small,
+            colors = notifyFieldColors(),
+            value = settings.inboxRoute,
+            onValueChange = { raw ->
+                if (raw.matches(Regex("^[A-Za-z0-9_./-]*$"))) {
+                    repo.update { it.copy(inboxRoute = raw) }
+                }
+            },
+            label = { Text(t.routeLabel) },
+            supportingText = { Text(t.routeHint) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField(
+            shape = MaterialTheme.shapes.small,
+            colors = notifyFieldColors(),
+            value = intervalText,
+            onValueChange = { value ->
+                val digits = value.filter { it.isDigit() }.take(3)
+                intervalText = digits
+                digits.toIntOrNull()?.let { seconds ->
+                    if (seconds in 2..300) repo.update { it.copy(inboxIntervalSec = seconds) }
+                }
+            },
+            label = { Text(t.pollIntervalLabel) },
+            supportingText = { Text(t.pollIntervalHint) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        SwitchRow(
+            title = t.enableInboxPolling,
+            subtitle = t.pollingShared,
+            checked = settings.inboxEnabled,
+            onCheckedChange = { value ->
+                repo.update { it.copy(inboxEnabled = value) }
+            }
         )
     }
 }

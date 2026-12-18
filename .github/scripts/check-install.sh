@@ -35,16 +35,34 @@ screen() {
 
 launch
 screen home Stopped
-# Use the actual tab bounds, which vary with system bars and API level.
-python3 - <<'PY'
+# Locate Compose controls by label across screen densities and API levels.
+tap() {
+  python3 - "$1" "$2" <<'PY'
 import re
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
-tab = ET.parse('preview/home.xml').find(".//node[@text='Settings']")
-x, y, right, bottom = map(int, re.findall(r'\d+', tab.attrib['bounds']))
+root = ET.parse('preview/' + sys.argv[1] + '.xml')
+node = next(n for n in root.iter('node') if sys.argv[2] in n.get('text', ''))
+x, y, right, bottom = map(int, re.findall(r'\d+', node.attrib['bounds']))
 subprocess.run(['adb', 'shell', 'input', 'tap', str((x+right)//2), str((y+bottom)//2)], check=True)
 PY
-screen settings "Custom path"
+}
+
+tap home Network
+screen network "Custom path"
+adb shell input keyevent 4
+screen after-network "Receive notifications"
+tap after-network Polling
+screen polling "Polling guide"
+tap polling "Polling guide"
+screen guide "/api/inbox/ack"
+adb shell input keyevent 4
+screen after-polling "Receive notifications"
+tap after-polling FCM
+screen fcm "Firebase Cloud Messaging"
+tap fcm Settings
+screen settings "Preset"
 if [[ $(adb shell getprop ro.build.version.sdk | tr -d '\r') -ge 29 ]]; then
   adb shell cmd uimode night yes
   launch

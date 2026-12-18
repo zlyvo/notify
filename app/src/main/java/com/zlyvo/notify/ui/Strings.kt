@@ -30,8 +30,8 @@ class AppStrings(val language: String) {
     val inboxErrorPrefix = s("Inbox error: ", "Error inbox: ")
     val endpoint = "Endpoint"
     val noLanHint = s(
-        "No LAN address. Connect the device to the same Wi-Fi as the webhook sender, or fill in Public custom URL in Settings.",
-        "Tidak ada alamat LAN. Hubungkan perangkat ke Wi-Fi yang sama dengan pengirim webhook, atau isi Custom URL publik di Settings."
+        "No LAN address. Connect the device to the same Wi-Fi as the webhook sender, or fill in public URL below.",
+        "Tidak ada alamat LAN. Hubungkan perangkat ke Wi-Fi yang sama dengan pengirim webhook, atau isi URL publik di bawah."
     )
     val webhookPublicInbox = s("Public webhook (inbox)", "Webhook publik (inbox)")
     val customPublicUrl = s("Custom / public URL", "URL custom / publik")
@@ -95,25 +95,31 @@ class AppStrings(val language: String) {
     val pushUrlError = s("Enter the HTTPS Worker origin without a path.", "Masukkan URL HTTPS Worker tanpa path.")
     val pushError = s("Check the Worker URL, network and Google Play services.", "Periksa URL Worker, jaringan dan Google Play services.")
     val inboxPollingPanel = "Inbox (polling)"
-    val inboxPollingDescription = s(
-        "Tunnel-free alternative: web POSTs to a public server (e.g. https://codespace.cv/api/webhook), events are stored in D1, and this app polls and shows notifications.",
-        "Alternatif tanpa tunnel: web POST ke server publik (mis. https://codespace.cv/api/webhook), event disimpan di D1, lalu aplikasi ini polling dan menampilkan notifikasi."
+    val network = s("Network", "Jaringan")
+    val receiveTitle = s("Receive notifications", "Terima notifikasi")
+    val networkHint = s("Send directly over the same Wi-Fi.", "Kirim langsung lewat Wi-Fi yang sama.")
+    val pollingHint = s("Check a web inbox at regular intervals.", "Cek pesan di server secara berkala.")
+    val fcmHint = s("Receive push messages over the internet.", "Terima pesan langsung lewat internet.")
+    val notConnected = s("Not connected", "Belum terhubung")
+    val connected = s("Connected", "Terhubung")
+    val setup = s("Setup needed", "Perlu pengaturan")
+    val pollingGuide = s("Polling guide", "Panduan polling")
+    val guideSteps = listOf(
+        s("Use a server that stores messages and supports GET /api/inbox and POST /api/inbox/ack. The Notify FCM Worker only supports push.",
+          "Siapkan server penyimpan pesan yang mendukung GET /api/inbox dan POST /api/inbox/ack. Worker FCM Notify hanya mendukung push."),
+        s("Enter the server HTTPS address and its inbox token. Start with route default and an interval of 5 seconds.",
+          "Isi alamat HTTPS server dan token inbox dari pengelola server. Mulai dengan rute default dan interval 5 detik."),
+        s("Enable polling. Send a message to the same route on your server. Check the last poll time and open History to see the message.",
+          "Aktifkan polling. Kirim pesan ke rute yang sama di server. Cek waktu pemeriksaan terakhir dan buka Riwayat untuk melihat pesan.")
     )
+    val pollingShared = s("Polling also starts the local server. Set a Network token first. Stopping the server pauses polling.",
+        "Polling juga menyalakan server lokal. Atur token di Jaringan dahulu. Mematikan server menjeda polling.")
+    val resumePolling = s("Resume polling", "Lanjutkan polling")
     val enableInboxPolling = s("Enable inbox polling", "Aktifkan polling inbox")
-    val enableInboxPollingHint = s(
-        "Service starts automatically when polling is enabled",
-        "Service akan dinyalakan otomatis saat polling aktif"
-    )
-    val inboxUrlLabel = "Inbox URL / base URL"
-    val inboxUrlHint = s(
-        "Example: https://codespace.cv (automatically uses /api/inbox and /api/inbox/ack)",
-        "Contoh: https://codespace.cv (otomatis pakai /api/inbox dan /api/inbox/ack)"
-    )
+    val inboxUrlLabel = "Inbox URL"
+    val inboxUrlHint = s("Example: https://inbox.example.com", "Contoh: https://inbox.example.com")
     val inboxTokenLabel = "Inbox token"
-    val inboxTokenHint = s(
-        "Same as WEBHOOK_INBOX_TOKEN in wrangler.toml",
-        "Sama dengan WEBHOOK_INBOX_TOKEN di wrangler.toml"
-    )
+    val inboxTokenHint = s("Use the read token from your inbox server.", "Pakai token baca dari server inbox.")
     val routeLabel = "Route"
     val routeHint = s(
         "Default: default. Supports multi-segment, e.g. order/paid",
@@ -165,8 +171,8 @@ class AppStrings(val language: String) {
     // History
     val noWebhooksTitle = s("No webhooks yet", "Belum ada webhook masuk")
     val noWebhooksSubtitle = s(
-        "Enable the server and send a request to the endpoint on the Home page.",
-        "Aktifkan server lalu kirim request ke endpoint di halaman Beranda."
+        "Enable the server and send a request to the endpoint in Home → Network.",
+        "Aktifkan server lalu kirim request ke endpoint di Beranda → Jaringan."
     )
     val clearAll = s("Clear all", "Hapus semua")
     val notNotifiedSuffix = s(" · not notified", " · tidak dinotifikasi")

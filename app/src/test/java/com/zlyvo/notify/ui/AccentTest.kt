@@ -6,6 +6,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AccentTest {
+    @Test fun eightVisibleAccentsPreserveLegacyChoices() {
+        assertEquals(8, accentOptions.map { it.color }.distinct().size)
+        assertEquals(8, accentOptions.size)
+        assertEquals(Color(0xFF3B82F6), resolveAccent("blue"))
+    }
+
     @Test fun customAccentSurvivesSettingsReload() {
         val original = AppSettings(accent = "#00aB07")
         val restored = AppSettings.fromJson(original.toJson())
