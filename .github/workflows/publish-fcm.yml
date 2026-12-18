@@ -7,7 +7,7 @@ permissions:
 env:
   APK: Notify-v1.1.0.apk
   SHA256: 90730dca4de626610bcdad15aaeaeae7fdabe919760d29f55ef8e49a8c450396
-  TARGET: 6c91ec5ca3981359188925939350057874025f00
+  TARGET: b2da6b05097e06a765e0cbf455f278eeedd2d2da
 jobs:
   device:
     runs-on: ubuntu-latest
@@ -55,8 +55,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           echo "$SHA256  $APK" | sha256sum -c -
-          gh run watch 50272517628 --exit-status --interval 15 >/dev/null
-          test "$(gh run view 50272517628 --json headSha --jq .headSha)" = "$TARGET"
+          gh run watch 50273498010 --exit-status --interval 15 >/dev/null
+          test "$(gh run view 50273498010 --json headSha --jq .headSha)" = "$TARGET"
           if gh release view v1.1.0 >/dev/null 2>&1; then exit 0; fi
           printf '\nAPK SHA-256 `%s`\n' "$SHA256" >> release-notes.md
           gh release create v1.1.0 "$APK" --target "$TARGET" --title "Notify 1.1.0" --notes-file release-notes.md --latest

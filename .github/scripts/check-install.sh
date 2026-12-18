@@ -45,8 +45,16 @@ x, y, right, bottom = map(int, re.findall(r'\d+', tab.attrib['bounds']))
 subprocess.run(['adb', 'shell', 'input', 'tap', str((x+right)//2), str((y+bottom)//2)], check=True)
 PY
 screen settings "Custom path"
+read -r x start end < <(python3 - <<'PYTHON'
+import re
+import xml.etree.ElementTree as ET
+tab = ET.parse("preview/home.xml").find(".//node[@text='History']")
+left, top, right, _ = map(int, re.findall(r'\d+', tab.attrib['bounds']))
+print((left + right) // 2, top * 4 // 5, top * 2 // 5)
+PYTHON
+)
 for step in {1..10}; do
-  adb shell input swipe 420 1360 420 780 400
+  adb shell input swipe "$x" "$start" "$x" "$end" 500
   sleep 1
   adb shell uiautomator dump /sdcard/notify.xml >/dev/null || continue
   adb exec-out cat /sdcard/notify.xml > preview/fcm.xml
